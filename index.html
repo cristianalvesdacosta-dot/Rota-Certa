@@ -109,7 +109,6 @@
         }
         .btn-pix-clicavel:active { transform: scale(0.98); background: var(--green); color: #000; }
 
-        /* BARRA SUPERIOR ESTILO APP ANDROID */
         .app-top-header {
             position: sticky; top: 0; z-index: 95;
             background: rgba(12, 12, 14, 0.9);
@@ -134,7 +133,6 @@
             font-size: 9px; color: var(--green); font-weight: 700; display: block; margin-top: 1px;
         }
 
-        /* BARRA INFERIOR DE NAVEGAÇÃO (ESTILO APP ANDROID MODERNO) */
         .tab-bar { 
             display: flex; background: rgba(14, 14, 17, 0.96);
             position: fixed; bottom: 0; left: 0; width: 100%; z-index: 120; 
@@ -265,7 +263,6 @@
         .stat-mini-card span { font-size: 8px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
         .stat-mini-card strong { font-size: 11px; font-weight: 800; }
 
-        /* GRADE DE 2 COLUNAS PARA AS CAIXINHAS (UM AO LADO DO OUTRO, DESCENDO EM DUPLAS) */
         .caixinha-grid {
             display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px;
         }
@@ -369,8 +366,8 @@
 
             <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 14px 0;">
 
-            <input type="email" id="auth-email" placeholder="Seu e-mail" style="margin-bottom: 8px;">
-            <input type="password" id="auth-senha" placeholder="Sua senha" style="margin-bottom: 14px;">
+            <input type="email" id="auth-email" placeholder="Seu e-mail" autocomplete="email" style="margin-bottom: 8px;">
+            <input type="password" id="auth-senha" placeholder="Sua senha" autocomplete="current-password" style="margin-bottom: 14px;">
             
             <button class="btn-add" onclick="fazerLogin()" style="margin-bottom: 8px;">ENTRAR NA MINHA CONTA</button>
             <button class="btn-backup" onclick="fazerCadastro()" style="background: rgba(245, 158, 11, 0.15); border-color: var(--accent); color: var(--accent);">CRIAR MINHA CONTA</button>
@@ -433,7 +430,6 @@
 
     <!-- APLICATIVO PRINCIPAL -->
     <div id="app-main" style="display: none;">
-        <!-- BARRA SUPERIOR ESTILO APP ANDROID -->
         <header class="app-top-header">
             <div class="app-brand">
                 <div class="app-brand-badge">🏍️</div>
@@ -449,18 +445,18 @@
         <div id="diario" class="container active">
             <div class="card">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div><label>Bruto 99 (R$)</label><input type="number" id="bruto_99" step="0.01" placeholder="0,00" oninput="calcularBrutoTotal()"></div>
-                    <div><label>Saldo Carteira 99 Hoje</label><input type="number" id="carteira_99_hoje" step="0.01" placeholder="Ex: 22.50"></div>
+                    <div><label>Bruto 99 (R$)</label><input type="number" id="bruto_99" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
+                    <div><label>Saldo Carteira 99 Hoje</label><input type="number" id="carteira_99_hoje" step="0.01" placeholder="Ex: 22.50" oninput="salvarRascunhoLancamento()"></div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div><label>Bruto Uber (R$)</label><input type="number" id="bruto_uber" step="0.01" placeholder="0,00" oninput="calcularBrutoTotal()"></div>
-                    <div><label>Saldo Carteira Uber Hoje</label><input type="number" id="carteira_uber_hoje" step="0.01" placeholder="Ex: 52.00"></div>
+                    <div><label>Bruto Uber (R$)</label><input type="number" id="bruto_uber" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
+                    <div><label>Saldo Carteira Uber Hoje</label><input type="number" id="carteira_uber_hoje" step="0.01" placeholder="Ex: 52.00" oninput="salvarRascunhoLancamento()"></div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div><label>Total Geral do Dia</label><input type="number" id="bruto" step="0.01" placeholder="0,00" readonly style="color: var(--accent); background: #070707; font-weight: 800;"></div>
-                    <div><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km"></div>
+                    <div><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km" oninput="salvarRascunhoLancamento()"></div>
                 </div>
 
                 <label>Avaliação Automática</label>
@@ -474,7 +470,6 @@
                     <span id="res-eficiencia" class="metric-val">R$ 0,00 / km</span>
                 </div>
 
-                <!-- RESUMO DO LANÇAMENTO LOGO ABAIXO DE EFICIÊNCIA MÉDIA -->
                 <div class="bloco-plataforma plat-resumo" style="margin-top: 8px;">
                     <div class="bloco-header">
                         <span class="bloco-titulo" style="color: var(--blue);">📊 RESUMO DO LANÇAMENTO</span>
@@ -498,7 +493,6 @@
                 </div>
 
                 <div class="painel-vertical-container">
-                    <!-- BLOCO 99 EM DUPLAS (2 POR LINHA) -->
                     <div class="bloco-plataforma plat-99">
                         <div class="bloco-header">
                             <span class="bloco-titulo" style="color: var(--green);">💵 CAIXINHAS 99</span>
@@ -519,7 +513,6 @@
                         <button class="btn-baixar-geral-99" onclick="baixarGeral99()">✅ OK / Baixar Tudo da 99</button>
                     </div>
 
-                    <!-- BLOCO UBER EM DUPLAS (2 POR LINHA) -->
                     <div class="bloco-plataforma plat-uber">
                         <div class="bloco-header">
                             <span class="bloco-titulo" style="color: var(--accent);">📅 CAIXINHAS UBER</span>
@@ -558,7 +551,6 @@
 
         <!-- ABA GERENCIAR COM CALENDÁRIO INTERATIVO -->
         <div id="gerenciar" class="container">
-            
             <div class="calendario-nav">
                 <button onclick="mudarMesNavegacao(-1)">◀ Anterior</button>
                 <span id="label-mes-navegacao">NOVEMBRO / 2026</span>
@@ -785,7 +777,6 @@
             </div>
         </div>
 
-        <!-- BARRA INFERIOR FIXA (ESTILO APP ANDROID) -->
         <nav class="tab-bar" aria-label="Navegação principal">
             <button class="tab-btn active" onclick="trocarTab('diario', event)"><span class="tab-icon">⚡</span><span>Lançamento</span></button>
             <button class="tab-btn" onclick="trocarTab('gerenciar', event)"><span class="tab-icon">🏦</span><span>Gerenciar</span></button>
@@ -811,6 +802,9 @@
         const auth = firebase.auth();
         const globalRef = firebase.database().ref('configuracao_vitrine');
         let dbRef = null;
+        let currentUid = null;
+        let rascunhoFirebaseTimer = null;
+        let aplicouRascunhoNuvem = false;
 
         let linkPixGlobal = "https://link.mercadopago.com.br";
 
@@ -837,6 +831,99 @@
 
         let contaParaExcluirId = null;
 
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+        function getRascunhoKey() {
+            return `rascunho_lancamento_${currentUid || 'anon'}`;
+        }
+
+        function obterEstadoRascunhoAtual() {
+            return {
+                bruto_99: document.getElementById('bruto_99')?.value ?? '',
+                carteira_99_hoje: document.getElementById('carteira_99_hoje')?.value ?? '',
+                bruto_uber: document.getElementById('bruto_uber')?.value ?? '',
+                carteira_uber_hoje: document.getElementById('carteira_uber_hoje')?.value ?? '',
+                km_dia: document.getElementById('km_dia')?.value ?? ''
+            };
+        }
+
+        function aplicarDadosRascunhoNosCampos(r, sobrescrever = false) {
+            if (!r) return;
+            const el99 = document.getElementById('bruto_99');
+            const elC99 = document.getElementById('carteira_99_hoje');
+            const elUb = document.getElementById('bruto_uber');
+            const elCUb = document.getElementById('carteira_uber_hoje');
+            const elKm = document.getElementById('km_dia');
+
+            if (el99 && (sobrescrever || !el99.value) && r.bruto_99 !== undefined) el99.value = r.bruto_99;
+            if (elC99 && (sobrescrever || !elC99.value) && r.carteira_99_hoje !== undefined) elC99.value = r.carteira_99_hoje;
+            if (elUb && (sobrescrever || !elUb.value) && r.bruto_uber !== undefined) elUb.value = r.bruto_uber;
+            if (elCUb && (sobrescrever || !elCUb.value) && r.carteira_uber_hoje !== undefined) elCUb.value = r.carteira_uber_hoje;
+            if (elKm && (sobrescrever || !elKm.value) && r.km_dia !== undefined) elKm.value = r.km_dia;
+
+            calcularBrutoTotal();
+        }
+
+        function salvarRascunhoLancamento() {
+            try {
+                const rascunho = obterEstadoRascunhoAtual();
+                const temAlgo = Object.values(rascunho).some(v => String(v).trim() !== '');
+                const key = getRascunhoKey();
+
+                if (temAlgo) {
+                    localStorage.setItem(key, JSON.stringify(rascunho));
+                } else {
+                    localStorage.removeItem(key);
+                }
+
+                if (dbRef && currentUid) {
+                    clearTimeout(rascunhoFirebaseTimer);
+                    rascunhoFirebaseTimer = setTimeout(() => {
+                        if (!temAlgo) {
+                            dbRef.child('rascunhoLancamento').remove();
+                        } else {
+                            dbRef.child('rascunhoLancamento').set(rascunho);
+                        }
+                    }, 250);
+                }
+            } catch (e) {}
+        }
+
+        function restaurarRascunhoLancamento() {
+            try {
+                const raw = localStorage.getItem(getRascunhoKey());
+                if (!raw) return;
+                const r = JSON.parse(raw);
+                aplicarDadosRascunhoNosCampos(r, false);
+            } catch (e) {}
+        }
+
+        function limparRascunhoLancamento() {
+            clearTimeout(rascunhoFirebaseTimer);
+            try {
+                localStorage.removeItem(getRascunhoKey());
+            } catch (e) {}
+            if (dbRef && currentUid) {
+                dbRef.child('rascunhoLancamento').remove();
+            }
+        }
+
+        function onInputRascunho() {
+            calcularBrutoTotal();
+            salvarRascunhoLancamento();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                salvarRascunhoLancamento();
+            } else if (document.visibilityState === 'visible') {
+                restaurarRascunhoLancamento();
+            }
+        });
+
+        window.addEventListener('pagehide', salvarRascunhoLancamento);
+        window.addEventListener('pageshow', restaurarRascunhoLancamento);
+
         globalRef.on('value', (snapshot) => {
             const v = snapshot.val();
             if (v) {
@@ -849,37 +936,46 @@
 
         auth.onAuthStateChanged((user) => {
             if (user) {
+                currentUid = user.uid;
+                aplicouRascunhoNuvem = false;
                 document.getElementById('landing-screen').style.display = 'none';
                 document.getElementById('app-main').style.display = 'block';
+                restaurarRascunhoLancamento();
                 dbRef = firebase.database().ref(`usuarios_elite/${user.uid}`);
                 dbRef.once('value').then((snapshot) => {
                     if (!snapshot.exists()) salvarNoFirebase();
                     ouvirDadosFirebase();
                 });
             } else {
+                currentUid = null;
+                aplicouRascunhoNuvem = false;
                 document.getElementById('landing-screen').style.display = 'flex';
                 document.getElementById('app-main').style.display = 'none';
             }
         });
 
         function fazerLogin() {
-            const email = document.getElementById('auth-email').value;
+            const email = document.getElementById('auth-email').value.trim();
             const senha = document.getElementById('auth-senha').value;
             if(!email || !senha) { alert('Preencha e-mail e senha!'); return; }
-            auth.signInWithEmailAndPassword(email, senha).catch(err => alert('Erro: ' + err.message));
+            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+                .then(() => auth.signInWithEmailAndPassword(email, senha))
+                .catch(err => alert('Erro: ' + err.message));
         }
 
         function fazerCadastro() {
-            const email = document.getElementById('auth-email').value;
+            const email = document.getElementById('auth-email').value.trim();
             const senha = document.getElementById('auth-senha').value;
             if(!email || !senha) { alert('Preencha e-mail e senha!'); return; }
-            auth.signOut().then(() => {
-                auth.createUserWithEmailAndPassword(email, senha).then((cred) => {
-                    firebase.database().ref(`usuarios_elite/${cred.user.uid}`).set({
-                        config, gastosMensais, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
-                    });
-                    alert('Conta criada com sucesso!');
-                }).catch(err => alert('Erro: ' + err.message));
+            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(() => {
+                auth.signOut().then(() => {
+                    auth.createUserWithEmailAndPassword(email, senha).then((cred) => {
+                        firebase.database().ref(`usuarios_elite/${cred.user.uid}`).set({
+                            config, gastosMensais, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
+                        });
+                        alert('Conta criada com sucesso!');
+                    }).catch(err => alert('Erro: ' + err.message));
+                });
             });
         }
 
@@ -929,19 +1025,34 @@
                         verificarEGerarRecorrenciasAutomaticas();
                     }
                     if (data.historicoSaidas) historicoSaidas = data.historicoSaidas;
+
+                    if (!aplicouRascunhoNuvem && data.rascunhoLancamento) {
+                        aplicouRascunhoNuvem = true;
+                        aplicarDadosRascunhoNosCampos(data.rascunhoLancamento, false);
+                        try {
+                            localStorage.setItem(getRascunhoKey(), JSON.stringify(data.rascunhoLancamento));
+                        } catch (e) {}
+                    }
                 }
                 carregarConfigNaTela();
                 renderPainelGastos();
                 renderTable();
                 renderGerenciador();
                 atualizarInterfaceDinamica();
+                restaurarRascunhoLancamento();
                 document.getElementById('sync-status').innerText = "Conectado ☁️";
                 document.getElementById('sync-status').style.color = "#2ecc71";
             });
         }
 
         function salvarNoFirebase() {
-            if(dbRef) dbRef.set({ config, gastosMensais, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas });
+            if(dbRef) {
+                const rascunhoAtual = obterEstadoRascunhoAtual();
+                const temRascunho = Object.values(rascunhoAtual).some(v => String(v).trim() !== '');
+                const payload = { config, gastosMensais, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+                if (temRascunho) payload.rascunhoLancamento = rascunhoAtual;
+                dbRef.update(payload);
+            }
         }
 
         function mudarMesNavegacao(direcao) {
@@ -1462,7 +1573,6 @@
             config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
             config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
 
-            // Zera os abatimentos do ciclo anterior para começar limpo no novo lançamento
             pendente99.abatidos = {};
             pendenteUber.abatidos = {};
 
@@ -1525,14 +1635,15 @@
                 b99, bUber
             });
 
-            salvarNoFirebase();
-            atualizarInterfaceDinamica();
-            renderTable();
-            renderGerenciador();
-
             document.getElementById('bruto_99').value = ''; document.getElementById('carteira_99_hoje').value = '';
             document.getElementById('bruto_uber').value = ''; document.getElementById('carteira_uber_hoje').value = '';
             document.getElementById('km_dia').value = ''; document.getElementById('bruto').value = '';
+
+            salvarNoFirebase();
+            limparRascunhoLancamento();
+            atualizarInterfaceDinamica();
+            renderTable();
+            renderGerenciador();
             alert(`Lançamento registrado! Lucro do dia: R$ ${lucroTotalDia.toFixed(2)}`);
         }
 
