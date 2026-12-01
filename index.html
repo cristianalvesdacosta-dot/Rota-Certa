@@ -769,7 +769,7 @@
                     <button onclick="atualizarCotacoesCarteira(false)" style="background:rgba(46,204,113,0.14); color:var(--green); border:1px solid rgba(46,204,113,0.4); padding:5px 9px; border-radius:999px; font-size:9px; font-weight:800; cursor:pointer; text-transform:uppercase;">🔄 Atualizar / Último</button>
                 </div>
                 <span id="pat-status-cotacoes" style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 10px;">
-                    Tenta fontes abertas sem aviso de erro e usa o último valor lançado/salvo quando não há retorno externo.
+                    Ativos de bolsa consultam fontes abertas com fallback pro último valor salvo; caixinhas/renda fixa usam o saldo informado.
                 </span>
 
                 <div class="pizza-bloco">
@@ -784,7 +784,7 @@
 
                 <label style="color: var(--accent);">⚡ APORTE AUTOMÁTICO INTELIGENTE</label>
                 <span style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 10px;">
-                    Digite quanto quer investir agora. O sistema avalia preço atual, referência/desconto e cabimento por cota/ação automaticamente.
+                    Digite quanto quer investir agora. O sistema avalia preço/saldo atual, referência e cabimento automaticamente.
                 </span>
 
                 <label>Valor Disponível p/ Investir (R$)</label>
@@ -811,52 +811,72 @@
             </div>
 
             <div class="card">
-                <label style="color: var(--green);">➕ CADASTRAR ATIVO (QTD OPCIONAL / ÚLTIMO VALOR)</label>
+                <label style="color: var(--green);" id="pat-form-titulo">➕ CADASTRAR ATIVO</label>
                 <input type="hidden" id="edit_ativo_id" value="">
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
                         <label>Classe</label>
-                        <select id="ativo_classe">
+                        <select id="ativo_classe" onchange="mudarClasseAtivoForm()">
                             <option value="FII">🏢 FII</option>
                             <option value="Ação">📈 Ação</option>
                             <option value="Fundo">📊 Fundo</option>
-                            <option value="Renda Fixa">🛡️ Renda Fixa</option>
+                            <option value="Renda Fixa">🛡️ Renda Fixa / Caixinha</option>
                         </select>
                     </div>
                     <div>
-                        <label>Código / Nome</label>
+                        <label id="lbl-ativo-nome">Código / Nome</label>
                         <input type="text" id="ativo_nome" placeholder="Ex: MXRF11, ITSA4" oninput="onInputCodigoAtivo()">
                     </div>
                 </div>
 
-                <label>Cotação / Valor Atual (R$ · Puxa último valor ou ajusta)</label>
-                <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start;">
-                    <input type="number" id="ativo_preco" step="0.01" placeholder="Ex: 9.85 (puxa último valor)" style="margin-bottom: 10px;">
-                    <button type="button" class="btn-cotacao-mini" onclick="buscarCotacaoParaFormulario(false)">🌐 Buscar / Último</button>
-                </div>
-                <div id="ativo_cotacao_status" style="font-size: 9.5px; color: var(--text-muted); margin-top: -4px; margin-bottom: 10px;">
-                    Se não houver resposta externa, usa o último valor lançado/salvo para o código sem abrir aviso de erro.
+                <!-- Campos para FII / Ação / Fundo -->
+                <div id="bloco-ativo-bolsa">
+                    <label>Cotação / Valor Atual (R$ · Puxa último valor ou ajusta)</label>
+                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start;">
+                        <input type="number" id="ativo_preco" step="0.01" placeholder="Ex: 9.85 (puxa último valor)" style="margin-bottom: 10px;">
+                        <button type="button" class="btn-cotacao-mini" onclick="buscarCotacaoParaFormulario(false)">🌐 Buscar / Último</button>
+                    </div>
+                    <div id="ativo_cotacao_status" style="font-size: 9.5px; color: var(--text-muted); margin-top: -4px; margin-bottom: 10px;">
+                        Se não houver resposta externa, usa o último valor lançado/salvo para o código sem abrir aviso de erro.
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label>Preço Ref. / Médio (Opc.)</label>
+                            <input type="number" id="ativo_ref" step="0.01" placeholder="Opcional (ex: 10.20)">
+                        </div>
+                        <div>
+                            <label>Qtd Atual (Opc. · 0 p/ simular)</label>
+                            <input type="number" id="ativo_qtd" step="0.01" placeholder="0 ou vazio">
+                        </div>
+                    </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div>
-                        <label>Preço Ref. / Médio (Opc.)</label>
-                        <input type="number" id="ativo_ref" step="0.01" placeholder="Opcional (ex: 10.20)">
+                <!-- Campos para Renda Fixa / Caixinha / Rendimento Diário -->
+                <div id="bloco-ativo-rf" style="display: none;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label>Saldo Atual na Caixinha (R$)</label>
+                            <input type="number" id="rf_saldo_atual" step="0.01" placeholder="Ex: 1250.00">
+                        </div>
+                        <div>
+                            <label>Meta / Alvo (Opc. R$)</label>
+                            <input type="number" id="rf_meta_valor" step="0.01" placeholder="Opcional">
+                        </div>
                     </div>
-                    <div>
-                        <label>Qtd Atual (Opc. · 0 p/ simular)</label>
-                        <input type="number" id="ativo_qtd" step="0.01" placeholder="0 ou vazio">
+                    <div style="font-size: 9.5px; color: var(--text-muted); margin-top: -4px; margin-bottom: 10px;">
+                        Rendimento diário / caixinha não usa cota nem quantidade: informe só o saldo atual consultado.
                     </div>
                 </div>
 
                 <label>Sinal de Oportunidade / Prioridade</label>
                 <select id="ativo_oportunidade">
-                    <option value="normal">⚖️ Normal (Equilíbrio + Preço Ref.)</option>
+                    <option value="normal">⚖️ Normal (Equilíbrio + Referência)</option>
                     <option value="alta">🔥 Oportunidade / Prioridade</option>
                 </select>
 
-                <button class="btn-add" id="btn-salvar-ativo" onclick="salvarAtivoPatrimonio()">💾 Salvar Ativo na Carteira</button>
+                <button class="btn-add" id="btn-salvar-ativo" onclick="salvarAtivoPatrimonio()">💾 Salvar na Carteira</button>
                 <button id="btn-cancelar-ativo" onclick="cancelarEdicaoAtivo()" style="display:none; width:100%; background:#18181b; color:#fff; border:1px solid var(--border-color); padding:10px; border-radius:12px; cursor:pointer; font-weight:700; font-size:11px; margin-top:8px;">CANCELAR EDIÇÃO</button>
             </div>
 
@@ -1005,6 +1025,22 @@
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
+        function mudarClasseAtivoForm() {
+            const classe = document.getElementById('ativo_classe')?.value || 'FII';
+            const isRF = classe === 'Renda Fixa';
+            const blocoBolsa = document.getElementById('bloco-ativo-bolsa');
+            const blocoRF = document.getElementById('bloco-ativo-rf');
+            const lblNome = document.getElementById('lbl-ativo-nome');
+            const inputNome = document.getElementById('ativo_nome');
+
+            if (blocoBolsa) blocoBolsa.style.display = isRF ? 'none' : 'block';
+            if (blocoRF) blocoRF.style.display = isRF ? 'block' : 'none';
+            if (lblNome) lblNome.innerText = isRF ? 'Nome da Caixinha / Conta' : 'Código / Nome';
+            if (inputNome) {
+                inputNome.placeholder = isRF ? 'Ex: Caixinha Mercado Pago' : 'Ex: MXRF11, ITSA4';
+            }
+        }
+
         function getCotacaoCacheKey() {
             return `cotacoes_cache_${currentUid || 'anon'}`;
         }
@@ -1046,7 +1082,7 @@
 
             const naCarteira = [...carteiraPatrimonio]
                 .reverse()
-                .find(item => normalizarTicker(item.nome) === ticker && parseFloat(item.precoAtual) > 0);
+                .find(item => item.classe !== 'Renda Fixa' && normalizarTicker(item.nome) === ticker && parseFloat(item.precoAtual) > 0);
             if (naCarteira) {
                 return {
                     preco: Number(parseFloat(naCarteira.precoAtual).toFixed(2)),
@@ -1141,6 +1177,7 @@
         }
 
         function onInputCodigoAtivo() {
+            if ((document.getElementById('ativo_classe')?.value) === 'Renda Fixa') return;
             const ticker = normalizarTicker(document.getElementById('ativo_nome')?.value);
             const precoInput = document.getElementById('ativo_preco');
             const statusEl = document.getElementById('ativo_cotacao_status');
@@ -1201,6 +1238,7 @@
             let usouUltimo = 0;
 
             for (const item of carteiraPatrimonio) {
+                if (item.classe === 'Renda Fixa') continue;
                 const ticker = normalizarTicker(item.nome);
                 const aberta = await consultarFonteAberta(ticker);
                 if (aberta && aberta.preco > 0) {
@@ -1231,7 +1269,7 @@
                 if (atualizouExterna > 0 && usouUltimo === 0) {
                     statusEl.innerHTML = `✅ Valores atualizados às <strong>${agora}</strong> (${atualizouExterna} ativo(s)).`;
                 } else if (usouUltimo > 0) {
-                    statusEl.innerHTML = `📌 Mantido <strong>último valor lançado</strong> em ${usouUltimo} ativo(s) sem retorno externo · <strong>${agora}</strong>.`;
+                    statusEl.innerHTML = `📌 Mantido <strong>último valor lançado</strong> em ${usouUltimo} ativo(s) · <strong>${agora}</strong>.`;
                 }
             }
         }
@@ -1670,6 +1708,7 @@
                 renderGerenciador();
             }
             if(tabId === 'patrimonio') {
+                mudarClasseAtivoForm();
                 renderPatrimonio();
                 atualizarCotacoesCarteira();
                 iniciarAtualizacaoAutomaticaCotacoes();
@@ -1732,7 +1771,61 @@
         function salvarAtivoPatrimonio() {
             const editId = document.getElementById('edit_ativo_id').value;
             const classe = document.getElementById('ativo_classe').value;
-            const nome = normalizarTicker(document.getElementById('ativo_nome').value);
+            const nomeBruto = String(document.getElementById('ativo_nome').value || '').trim();
+            const oportunidade = document.getElementById('ativo_oportunidade').value || 'normal';
+
+            if (!nomeBruto) {
+                alert('Preencha o nome da caixinha ou código do ativo.');
+                return;
+            }
+
+            if (classe === 'Renda Fixa') {
+                const saldoRF = parseFloat(document.getElementById('rf_saldo_atual').value);
+                const metaRF = parseFloat(document.getElementById('rf_meta_valor').value);
+
+                if (isNaN(saldoRF) || saldoRF < 0) {
+                    alert('Informe o saldo atual da caixinha / renda fixa.');
+                    return;
+                }
+
+                const saldoLimpo = Number(saldoRF.toFixed(2));
+                const metaLimpa = (!isNaN(metaRF) && metaRF > 0) ? Number(metaRF.toFixed(2)) : saldoLimpo;
+
+                if (editId) {
+                    const item = carteiraPatrimonio.find(x => x.id == editId);
+                    if (item) {
+                        item.classe = 'Renda Fixa';
+                        item.nome = nomeBruto;
+                        item.qtd = 1;
+                        item.precoAtual = saldoLimpo;
+                        item.precoRef = metaLimpa;
+                        item.cotacaoHora = 'Rendimento diário';
+                        item.origemCotacao = 'caixinha';
+                        item.oportunidade = oportunidade;
+                    }
+                    alert('Caixinha / Renda Fixa atualizada!');
+                } else {
+                    carteiraPatrimonio.push({
+                        id: Date.now(),
+                        classe: 'Renda Fixa',
+                        nome: nomeBruto,
+                        qtd: 1,
+                        precoAtual: saldoLimpo,
+                        precoRef: metaLimpa,
+                        cotacaoHora: 'Rendimento diário',
+                        origemCotacao: 'caixinha',
+                        oportunidade
+                    });
+                    alert('Caixinha / Renda Fixa salva na carteira!');
+                }
+
+                cancelarEdicaoAtivo();
+                salvarNoFirebase();
+                renderPatrimonio();
+                return;
+            }
+
+            const nome = normalizarTicker(nomeBruto);
             const qtdRaw = document.getElementById('ativo_qtd').value;
             const qtd = qtdRaw === '' ? 0 : Math.max(0, parseFloat(qtdRaw) || 0);
             const ultimoSalvo = obterUltimoValorLancado(nome);
@@ -1742,12 +1835,7 @@
                 : (ultimoSalvo?.preco || 0);
             const refRaw = parseFloat(document.getElementById('ativo_ref').value);
             const precoRef = (!isNaN(refRaw) && refRaw > 0) ? Number(refRaw.toFixed(2)) : precoAtual;
-            const oportunidade = document.getElementById('ativo_oportunidade').value || 'normal';
 
-            if (!nome) {
-                alert('Preencha o código ou nome do ativo.');
-                return;
-            }
             if (precoAtual <= 0) {
                 alert('Informe ou busque o valor/cotação atual do ativo antes de salvar.');
                 return;
@@ -1794,13 +1882,21 @@
             if (!item) return;
             document.getElementById('edit_ativo_id').value = item.id;
             document.getElementById('ativo_classe').value = item.classe;
+            mudarClasseAtivoForm();
             document.getElementById('ativo_nome').value = item.nome;
-            document.getElementById('ativo_preco').value = item.precoAtual || '';
-            document.getElementById('ativo_ref').value = item.precoRef || '';
-            document.getElementById('ativo_qtd').value = item.qtd || '';
             document.getElementById('ativo_oportunidade').value = item.oportunidade || 'normal';
-            document.getElementById('ativo_cotacao_status').innerHTML = `✏️ Editando <strong>${item.nome}</strong> · Valor salvo: <strong>R$ ${(item.precoAtual || 0).toFixed(2)}</strong>`;
-            document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Alterações do Ativo";
+
+            if (item.classe === 'Renda Fixa') {
+                document.getElementById('rf_saldo_atual').value = item.precoAtual || 0;
+                document.getElementById('rf_meta_valor').value = item.precoRef && item.precoRef !== item.precoAtual ? item.precoRef : '';
+            } else {
+                document.getElementById('ativo_preco').value = item.precoAtual || '';
+                document.getElementById('ativo_ref').value = item.precoRef || '';
+                document.getElementById('ativo_qtd').value = item.qtd || '';
+                document.getElementById('ativo_cotacao_status').innerHTML = `✏️ Editando <strong>${item.nome}</strong> · Valor salvo: <strong>R$ ${(item.precoAtual || 0).toFixed(2)}</strong>`;
+            }
+
+            document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Alterações";
             document.getElementById('btn-cancelar-ativo').style.display = 'block';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1811,14 +1907,17 @@
             document.getElementById('ativo_preco').value = '';
             document.getElementById('ativo_ref').value = '';
             document.getElementById('ativo_qtd').value = '';
+            document.getElementById('rf_saldo_atual').value = '';
+            document.getElementById('rf_meta_valor').value = '';
             document.getElementById('ativo_oportunidade').value = 'normal';
             document.getElementById('ativo_cotacao_status').innerText = 'Se não houver resposta externa, usa o último valor lançado/salvo para o código sem abrir aviso de erro.';
-            document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Ativo na Carteira";
+            document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar na Carteira";
             document.getElementById('btn-cancelar-ativo').style.display = 'none';
+            mudarClasseAtivoForm();
         }
 
         function removerAtivoPatrimonio(id) {
-            if (confirm('Remover este ativo da sua carteira?')) {
+            if (confirm('Remover este item da sua carteira?')) {
                 carteiraPatrimonio = carteiraPatrimonio.filter(x => x.id !== id);
                 salvarNoFirebase();
                 renderPatrimonio();
@@ -1830,19 +1929,25 @@
             const item = carteiraPatrimonio.find(x => x.id === idAtivo);
             if (!item || !itemSug || itemSug.aporteSugerido <= 0) return;
 
+            const isRF = item.classe === 'Renda Fixa';
             const cotasCompradas = itemSug.cotasCompradas || 0;
-            const resumoMsg = cotasCompradas > 0
+            const resumoMsg = (!isRF && cotasCompradas > 0)
                 ? `Aplicar R$ ${itemSug.aporteSugerido.toFixed(2)} (${cotasCompradas} unid.) em ${item.nome}?`
                 : `Aplicar R$ ${itemSug.aporteSugerido.toFixed(2)} em ${item.nome}?`;
 
             if (!confirm(resumoMsg)) return;
 
-            const preco = parseFloat(item.precoAtual) || 0;
-            const qtdAtual = parseFloat(item.qtd) || 0;
-            if (preco > 0) {
-                item.qtd = Number((qtdAtual + itemSug.aporteSugerido / preco).toFixed(4));
+            if (isRF) {
+                item.precoAtual = Number(((parseFloat(item.precoAtual) || 0) + itemSug.aporteSugerido).toFixed(2));
+                item.qtd = 1;
+            } else {
+                const preco = parseFloat(item.precoAtual) || 0;
+                const qtdAtual = parseFloat(item.qtd) || 0;
+                if (preco > 0) {
+                    item.qtd = Number((qtdAtual + itemSug.aporteSugerido / preco).toFixed(4));
+                }
+                registrarUltimoValorLancado(item.nome, preco, new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
             }
-            registrarUltimoValorLancado(item.nome, preco, new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
 
             const inputAporte = document.getElementById('pat_valor_aporte_input');
             const valorAtualInput = parseFloat(inputAporte?.value) || 0;
@@ -1859,13 +1964,15 @@
             if (!ativos.length) return { itens: [], totalAlocado: 0, sobra: valorDisponivel };
 
             const comSaldo = ativos.map(item => {
+                const isRF = item.classe === 'Renda Fixa';
                 const preco = parseFloat(item.precoAtual) || 0;
-                const qtd = parseFloat(item.qtd) || 0;
+                const qtd = isRF ? 1 : (parseFloat(item.qtd) || 0);
                 const ref = parseFloat(item.precoRef) || preco;
-                const saldoAtual = Number((qtd * preco).toFixed(2));
-                const descontoPct = (ref > 0 && preco > 0) ? ((ref - preco) / ref) : 0;
+                const saldoAtual = isRF ? Number(preco.toFixed(2)) : Number((qtd * preco).toFixed(2));
+                const descontoPct = (!isRF && ref > 0 && preco > 0) ? ((ref - preco) / ref) : 0;
                 return {
                     ...item,
+                    isRF,
                     preco,
                     qtd,
                     ref,
@@ -1874,7 +1981,7 @@
                     pesoIdeal: 1,
                     aporteSugerido: 0,
                     cotasCompradas: 0,
-                    motivo: 'Equilíbrio'
+                    motivo: isRF ? 'Caixinha / Diário' : 'Equilíbrio'
                 };
             });
 
@@ -1911,12 +2018,12 @@
                     motivos.push('oportunidade');
                 }
 
-                if (x.preco > 0 && x.preco > valorDisponivel) {
+                if (!x.isRF && x.preco > 0 && x.preco > valorDisponivel) {
                     score *= 0.25;
                 }
 
                 x.score = Math.max(0.1, score);
-                x.motivo = motivos.length ? motivos.join(' · ') : 'Peso equilibrado';
+                x.motivo = motivos.length ? motivos.join(' · ') : (x.isRF ? 'Saldo livre / diário' : 'Peso equilibrado');
             });
 
             const somaScores = comSaldo.reduce((acc, x) => acc + x.score, 0);
@@ -1925,8 +2032,8 @@
             });
 
             let restante = Number(valorDisponivel.toFixed(2));
-            const fracionaveis = comSaldo.filter(x => x.classe === 'Renda Fixa' || x.preco <= 0);
-            const cotaveis = comSaldo.filter(x => x.classe !== 'Renda Fixa' && x.preco > 0);
+            const fracionaveis = comSaldo.filter(x => x.isRF || x.preco <= 0);
+            const cotaveis = comSaldo.filter(x => !x.isRF && x.preco > 0);
 
             cotaveis.forEach(x => {
                 const verbaBruta = valorDisponivel * x.pesoIdeal;
@@ -2004,7 +2111,7 @@
                     fatiasAtuais,
                     'PATRIMÔNIO',
                     `R$ ${totalCarteira.toFixed(2)}`,
-                    'Cadastre quantidades ou aplique aportes para ver a pizza da carteira.'
+                    'Cadastre caixinhas ou ativos para ver a pizza da carteira.'
                 );
             }
 
@@ -2025,8 +2132,8 @@
             }
 
             if (!carteiraPatrimonio.length) {
-                if (elResumo) elResumo.innerHTML = 'Cadastre seus ativos (FIIs, ações, fundos ou renda fixa). A quantidade pode ficar em branco ou 0 para simular/acompanhar.';
-                if (elLista) elLista.innerHTML = '<span style="font-size:11px; color:var(--text-muted); grid-column: 1 / -1;">Nenhum ativo cadastrado ainda.</span>';
+                if (elResumo) elResumo.innerHTML = 'Cadastre suas caixinhas/renda fixa ou FIIs/ações. Para caixinhas com rendimento diário, basta informar o nome e o saldo atual.';
+                if (elLista) elLista.innerHTML = '<span style="font-size:11px; color:var(--text-muted); grid-column: 1 / -1;">Nenhum item cadastrado ainda.</span>';
                 return;
             }
 
@@ -2037,7 +2144,7 @@
             if (elResumo) {
                 if (valorAporteInput > 0 && destaques.length > 0) {
                     const topResumo = destaques.slice(0, 3).map(d => {
-                        const unidTxt = d.cotasCompradas > 0 ? ` (${d.cotasCompradas} unid.)` : '';
+                        const unidTxt = (!d.isRF && d.cotasCompradas > 0) ? ` (${d.cotasCompradas} unid.)` : '';
                         return `<strong>${d.nome}</strong>: R$ ${d.aporteSugerido.toFixed(2)}${unidTxt}`;
                     }).join(' · ');
                     elResumo.innerHTML = `🧠 <strong>Distribuição Inteligente:</strong> alocou <strong>R$ ${resultado.totalAlocado.toFixed(2)}</strong> de R$ ${valorAporteInput.toFixed(2)} e deixou <strong>R$ ${resultado.sobra.toFixed(2)}</strong> de sobra.<br>📌 Destaques: ${topResumo}.`;
@@ -2050,8 +2157,14 @@
                 elLista.innerHTML = resultado.itens.map(c => {
                     const tagOport = c.oportunidade === 'alta'
                         ? `<span class="badge-obs badge-excelente">🔥 OPORT.</span>`
-                        : `<span class="badge-obs badge-medio">${c.classe}</span>`;
-                    const origemTag = c.origemCotacao === 'externa' ? 'Atual' : 'Último';
+                        : `<span class="badge-obs badge-medio">${c.classe === 'Renda Fixa' ? 'CAIXINHA / RF' : c.classe}</span>`;
+
+                    const detalheSaldo = c.isRF
+                        ? `<div>Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong>${c.ref > 0 && c.ref !== c.saldoAtual ? ` · Alvo: R$ ${c.ref.toFixed(2)}` : ''}</div>
+                           <div style="font-size:8.5px; color:#a1a1aa;">Rendimento diário</div>`
+                        : `<div>${c.origemCotacao === 'externa' ? 'Atual' : 'Último'}: <strong style="color:var(--accent);">R$ ${c.preco.toFixed(2)}</strong>${c.cotacaoHora ? ` · ${c.cotacaoHora}` : ''}</div>
+                           <div>Qtd: <strong>${c.qtd}</strong> · Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong></div>`;
+
                     return `
                         <div class="ativo-card-item">
                             <div>
@@ -2061,19 +2174,18 @@
                                         <div style="margin-top:3px;">${tagOport}</div>
                                     </div>
                                     <div style="display:flex; gap:3px;">
-                                        <button class="btn-edit-mini" onclick="editarAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;" title="Editar ativo">✏️</button>
-                                        <button class="btn-del" onclick="removerAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;" title="Apagar ativo">✕</button>
+                                        <button class="btn-edit-mini" onclick="editarAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;" title="Editar">✏️</button>
+                                        <button class="btn-del" onclick="removerAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;" title="Apagar">✕</button>
                                     </div>
                                 </div>
                                 <div class="ativo-meta-linha">
-                                    <div>${origemTag}: <strong style="color:var(--accent);">R$ ${c.preco.toFixed(2)}</strong>${c.cotacaoHora ? ` · ${c.cotacaoHora}` : ''}</div>
-                                    <div>Qtd: <strong>${c.qtd}</strong> · Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong></div>
+                                    ${detalheSaldo}
                                     <div style="font-size:8.5px; color:#93c5fd;">${c.motivo}</div>
                                 </div>
                             </div>
                             ${c.aporteSugerido > 0 ? `
                                 <div class="sugestao-aporte-linha">
-                                    <span>Aporte: <strong style="color:var(--green);">R$ ${c.aporteSugerido.toFixed(2)}</strong>${c.cotasCompradas > 0 ? ` (${c.cotasCompradas}x)` : ''}</span>
+                                    <span>Aporte: <strong style="color:var(--green);">R$ ${c.aporteSugerido.toFixed(2)}</strong>${(!c.isRF && c.cotasCompradas > 0) ? ` (${c.cotasCompradas}x)` : ''}</span>
                                     <button onclick="aplicarAporteSugeridoItem(${c.id})" style="background:var(--green); color:#000; border:none; padding:4px 6px; border-radius:7px; font-weight:800; font-size:8.5px; cursor:pointer; width:100%;">+ APLICAR APORTE</button>
                                 </div>
                             ` : ''}
