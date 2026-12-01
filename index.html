@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -11,7 +10,6 @@
     <meta name="apple-mobile-web-app-title" content="Motoboy Elite">
     <title>SISTEMA MOTOBOY ELITE</title>
 
-    <!-- Manifest PWA embutido (permite abrir como app na tela inicial sem barra de navegador) -->
     <script>
         (function() {
             const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#0d0d10"/><circle cx="96" cy="96" r="64" fill="none" stroke="#2ecc71" stroke-width="8" opacity="0.35"/><text x="96" y="118" font-size="78" text-anchor="middle">🏍️</text></svg>`);
@@ -60,7 +58,6 @@
             --text-muted: #a1a1aa;
             --accent: #f59e0b; 
             --red: #ef4444; 
-            --purple: #a855f7;
             --safe-bottom: env(safe-area-inset-bottom, 0px);
             --safe-top: env(safe-area-inset-top, 0px);
         }
@@ -188,13 +185,6 @@
             transition: 0.18s; box-shadow: 0 4px 20px var(--green-glow);
         }
         .btn-add:active { transform: scale(0.98); filter: brightness(0.95); }
-
-        .btn-secondary-pill {
-            background: rgba(59, 130, 246, 0.14); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);
-            padding: 8px 10px; border-radius: 10px; font-size: 10px; font-weight: 800; text-transform: uppercase;
-            cursor: pointer; transition: 0.18s; white-space: nowrap;
-        }
-        .btn-secondary-pill:active { transform: scale(0.97); background: var(--blue); color: #fff; }
 
         .btn-whatsapp { width: 100%; padding: 11px; background: #10b981; border: none; color: #000; font-weight: 800; border-radius: 12px; cursor: pointer; font-size: 11px; text-transform: uppercase; margin-top: 8px; }
         .btn-whatsapp:active { transform: scale(0.98); }
@@ -366,7 +356,7 @@
         }
         .ativo-meta-linha {
             display: flex; flex-direction: column; gap: 2px;
-            margin-top: 4px; font-size: 9px; color: var(--text-muted);
+            margin-top: 4px; font-size: 9.5px; color: var(--text-muted);
         }
         .sugestao-aporte-linha {
             margin-top: 4px; padding: 7px 8px; border-radius: 10px;
@@ -374,26 +364,32 @@
             font-size: 9.5px; color: #dcfce7; display: flex; flex-direction: column; gap: 5px;
         }
 
-        .pizza-box {
-            background: #0d0d0f; border: 1px solid var(--border-color); border-radius: 14px;
-            padding: 12px; margin-top: 10px;
-        }
-        .pizza-layout {
+        .pizza-bloco {
             display: flex; flex-direction: column; align-items: center; gap: 10px;
+            background: #0d0d0f; border: 1px solid var(--border-color); border-radius: 16px;
+            padding: 12px; margin-bottom: 10px;
         }
-        .pizza-legenda-grid {
+        .pizza-legenda {
             width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
         }
         .pizza-legenda-item {
-            background: #121215; border: 1px solid var(--border-color); border-radius: 10px;
-            padding: 7px 8px; font-size: 9.5px; display: flex; align-items: center; gap: 6px; min-width: 0;
+            background: #121214; border: 1px solid var(--border-color); border-radius: 10px;
+            padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            font-size: 9.5px; min-width: 0;
         }
         .pizza-cor-dot {
-            width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
         }
-        .pizza-legenda-txt {
-            min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        .pizza-legenda-nome {
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e4e4e7; font-weight: 700;
         }
+
+        .btn-cotacao-mini {
+            background: rgba(59, 130, 246, 0.16); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45);
+            padding: 10px 10px; border-radius: 12px; font-weight: 800; font-size: 10px;
+            text-transform: uppercase; cursor: pointer; white-space: nowrap; margin-bottom: 10px;
+        }
+        .btn-cotacao-mini:active { transform: scale(0.98); background: var(--blue); color: #fff; }
 
         #sync-status {
             position: fixed; bottom: calc(74px + var(--safe-bottom)); right: 12px;
@@ -768,19 +764,34 @@
             </div>
         </div>
 
-        <!-- ABA PATRIMÔNIO / CARTEIRA INTELIGENTE -->
+        <!-- ABA PATRIMÔNIO / CARTEIRA -->
         <div id="patrimonio" class="container">
             <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-                    <label style="color: var(--accent); margin:0;">🧠 APORTE INTELIGENTE AUTOMÁTICO</label>
-                    <button class="btn-secondary-pill" onclick="atualizarTodasCotacoes()">🔄 Atualizar Cotações</button>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                    <label style="color: var(--accent); margin:0;">🍕 PIZZAS DO PATRIMÔNIO & APORTE</label>
+                    <button onclick="atualizarCotacoesCarteira(true)" style="background:rgba(46,204,113,0.14); color:var(--green); border:1px solid rgba(46,204,113,0.4); padding:5px 9px; border-radius:999px; font-size:9px; font-weight:800; cursor:pointer; text-transform:uppercase;">🔄 Atualizar Cotações</button>
                 </div>
-                <span style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 10px;">
-                    Digite apenas o valor disponível para investir. Sem porcentagem fixa ou meta travada: o sistema avalia cotação atual vs. referência/oportunidade, equilíbrio entre classes e unidades inteiras.
+                <span id="pat-status-cotacoes" style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 10px;">
+                    Prioriza o último valor lançado/salvo quando a cotação externa não responde.
                 </span>
 
-                <label>Valor Disponível p/ Investir Agora (R$)</label>
-                <input type="number" id="pat_valor_aporte_input" step="0.01" placeholder="Ex: 500 ou 1000" oninput="renderPatrimonio()">
+                <div class="pizza-bloco">
+                    <div style="font-size: 10px; font-weight: 800; color: var(--green); text-transform: uppercase; letter-spacing: 0.5px;">Composição Atual do Patrimônio</div>
+                    <div id="pizza-carteira-atual" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
+                </div>
+
+                <div class="pizza-bloco" style="margin-bottom: 12px;">
+                    <div style="font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px;">Distribuição Sugerida do Aporte</div>
+                    <div id="pizza-aporte-sugerido" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
+                </div>
+
+                <label style="color: var(--accent);">⚡ APORTE AUTOMÁTICO INTELIGENTE</label>
+                <span style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 10px;">
+                    Digite quanto quer investir agora. O sistema avalia preço atual, referência/desconto e cabimento por cota/ação automaticamente.
+                </span>
+
+                <label>Valor Disponível p/ Investir (R$)</label>
+                <input type="number" id="pat_valor_aporte_input" step="0.01" placeholder="Ex: 500" oninput="renderPatrimonio()">
 
                 <div class="stats-mini-grid" style="grid-template-columns: 1fr 1fr 1fr;">
                     <div class="stat-mini-card">
@@ -788,60 +799,28 @@
                         <strong id="pat-total-carteira" style="color:var(--green);">R$ 0,00</strong>
                     </div>
                     <div class="stat-mini-card">
-                        <span>Alocado Agora</span>
-                        <strong id="pat-alocado-agora" style="color:var(--accent);">R$ 0,00</strong>
+                        <span>Alocado</span>
+                        <strong id="pat-valor-alocado" style="color:var(--accent);">R$ 0,00</strong>
                     </div>
                     <div class="stat-mini-card">
-                        <span>Sobra / Troco</span>
-                        <strong id="pat-sobra-troco" style="color:var(--blue);">R$ 0,00</strong>
+                        <span>Sobra / Caixa</span>
+                        <strong id="pat-sobra-aporte" style="color:var(--blue);">R$ 0,00</strong>
                     </div>
                 </div>
 
                 <div id="pat-resumo-inteligente" class="ai-card" style="margin-bottom: 0;">
-                    Digite um valor (ex.: 500) para o motor inteligente calcular a distribuição ideal.
+                    Digite um valor para investir (ex.: 500) para ver a distribuição ideal calculada pelo sistema.
                 </div>
             </div>
 
-            <!-- GRÁFICOS DE PIZZA ATUALIZADOS AO VIVO -->
             <div class="card">
-                <label style="color: var(--accent); margin-bottom: 4px;">🍕 VISÃO EM PIZZA (CARTEIRA & CLASSES)</label>
-                <span style="font-size: 10px; color: var(--text-muted); display: block;">
-                    Atualiza automaticamente ao cadastrar, editar, apagar ou aplicar um aporte.
-                </span>
-
-                <div class="pizza-box">
-                    <div class="bloco-header">
-                        <span class="bloco-titulo" style="color: var(--green);">📊 DISTRIBUIÇÃO POR ATIVO (APÓS APORTE)</span>
-                        <span class="badge-obs badge-excelente" id="pizza-badge-ativos">AO VIVO</span>
-                    </div>
-                    <div class="pizza-layout">
-                        <svg id="svg-pizza-ativos" width="168" height="168" viewBox="0 0 168 168"></svg>
-                        <div class="pizza-legenda-grid" id="legenda-pizza-ativos"></div>
-                    </div>
-                </div>
-
-                <div class="pizza-box">
-                    <div class="bloco-header">
-                        <span class="bloco-titulo" style="color: var(--blue);">🧩 DIVISÃO POR CLASSE (FII · AÇÃO · FUNDO · RF)</span>
-                        <span class="badge-obs" style="background:rgba(59,130,246,0.15); color:var(--blue); border:1px solid rgba(59,130,246,0.35);">CLASSES</span>
-                    </div>
-                    <div class="pizza-layout">
-                        <svg id="svg-pizza-classes" width="168" height="168" viewBox="0 0 168 168"></svg>
-                        <div class="pizza-legenda-grid" id="legenda-pizza-classes"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- CADASTRO MANUAL DE ATIVO -->
-            <div class="card">
-                <label style="color: var(--green);">➕ CADASTRAR ATIVO (QTD OPCIONAL / COTAR AO VIVO)</label>
+                <label style="color: var(--green);">➕ CADASTRAR ATIVO (QTD OPCIONAL / ÚLTIMO VALOR)</label>
                 <input type="hidden" id="edit_ativo_id" value="">
-                <input type="hidden" id="ativo_cotacao_hora" value="">
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
                         <label>Classe</label>
-                        <select id="ativo_classe" onchange="onChangeAtivoInputs()">
+                        <select id="ativo_classe">
                             <option value="FII">🏢 FII</option>
                             <option value="Ação">📈 Ação</option>
                             <option value="Fundo">📊 Fundo</option>
@@ -850,22 +829,17 @@
                     </div>
                     <div>
                         <label>Código / Nome</label>
-                        <input type="text" id="ativo_nome" placeholder="Ex: MXRF11, ITSA4" oninput="onInputAtivoTicker()">
+                        <input type="text" id="ativo_nome" placeholder="Ex: MXRF11, ITSA4" oninput="onInputCodigoAtivo()">
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end;">
-                    <div>
-                        <label>Cotação Atual (R$ · Ajustável)</label>
-                        <input type="number" id="ativo_cotacao" step="0.01" placeholder="Ex: 9.85 ou puxa ao vivo" oninput="onInputCotacaoManual()">
-                    </div>
-                    <div>
-                        <button type="button" id="btn-buscar-cotacao-form" class="btn-secondary-pill" style="width:100%; height:41px; margin-bottom:10px;" onclick="buscarCotacaoFormulario(true)">🌐 Buscar Cotação</button>
-                    </div>
+                <label>Cotação / Valor Atual (R$ · Puxa último valor ou ajusta)</label>
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start;">
+                    <input type="number" id="ativo_preco" step="0.01" placeholder="Ex: 9.85 (puxa último valor)" style="margin-bottom: 10px;">
+                    <button type="button" class="btn-cotacao-mini" onclick="buscarCotacaoParaFormulario(true)">🌐 Buscar / Último</button>
                 </div>
-
-                <div id="status-cotacao-form" style="font-size: 9.5px; color: var(--text-muted); margin-top: -4px; margin-bottom: 10px; background: #0d0d0f; border: 1px solid var(--border-color); padding: 7px 9px; border-radius: 10px;">
-                    ⏱️ Cotação ao vivo com fallback manual: digite o ticker ou informe o preço atual diretamente.
+                <div id="ativo_cotacao_status" style="font-size: 9.5px; color: var(--text-muted); margin-top: -4px; margin-bottom: 10px;">
+                    Se não houver resposta externa, usa o último valor lançado/salvo para o código.
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -882,16 +856,15 @@
                 <label>Sinal de Oportunidade / Prioridade</label>
                 <select id="ativo_oportunidade">
                     <option value="normal">⚖️ Normal (Equilíbrio + Preço Ref.)</option>
-                    <option value="alta">🔥 Oportunidade / Foco Extra</option>
+                    <option value="alta">🔥 Oportunidade / Prioridade</option>
                 </select>
 
                 <button class="btn-add" id="btn-salvar-ativo" onclick="salvarAtivoPatrimonio()">💾 Salvar Ativo na Carteira</button>
                 <button id="btn-cancelar-ativo" onclick="cancelarEdicaoAtivo()" style="display:none; width:100%; background:#18181b; color:#fff; border:1px solid var(--border-color); padding:10px; border-radius:12px; cursor:pointer; font-weight:700; font-size:11px; margin-top:8px;">CANCELAR EDIÇÃO</button>
             </div>
 
-            <!-- GRADE DE 2 COLUNAS DOS ATIVOS -->
             <div class="card">
-                <label style="color: var(--accent);">📋 ATIVOS CADASTRADOS (2 COLUNAS)</label>
+                <label style="color: var(--accent);">📋 MINHA CARTEIRA (2 COLUNAS)</label>
                 <div class="patrimonio-grid-2col" id="lista-ativos-patrimonio">
                     <span style="font-size:11px; color:var(--text-muted); grid-column: 1 / -1;">Nenhum ativo cadastrado ainda.</span>
                 </div>
@@ -1016,6 +989,9 @@
         ];
 
         let carteiraPatrimonio = [];
+        let cotacoesCache = {};
+        let autoQuoteTimer = null;
+        let ultimoPlanoAporte = [];
 
         let db = [];
         let cofresGerais = { 1: 0, 2: 0 };
@@ -1029,19 +1005,224 @@
         const nomesMeses = ["", "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
 
         let contaParaExcluirId = null;
-        let autoTickerDebounce = null;
-        let patrimonioRefreshInterval = null;
-        let atualizandoCotacoesEmAndamento = false;
-
-        const CORES_PIZZA = ["#2ecc71", "#3b82f6", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#64748b"];
-        const CORES_CLASSE = {
-            "FII": "#2ecc71",
-            "Ação": "#3b82f6",
-            "Fundo": "#a855f7",
-            "Renda Fixa": "#f59e0b"
-        };
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+        function getCotacaoCacheKey() {
+            return `cotacoes_cache_${currentUid || 'anon'}`;
+        }
+
+        function carregarCacheCotacoesLocal() {
+            try {
+                const raw = localStorage.getItem(getCotacaoCacheKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        cotacoesCache = { ...parsed, ...cotacoesCache };
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function salvarCacheCotacoesLocal() {
+            try {
+                localStorage.setItem(getCotacaoCacheKey(), JSON.stringify(cotacoesCache));
+            } catch (e) {}
+        }
+
+        function normalizarTicker(raw) {
+            return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+        }
+
+        function obterUltimoValorLancado(codigoRaw) {
+            const ticker = normalizarTicker(codigoRaw);
+            if (!ticker) return null;
+
+            const noCache = cotacoesCache[ticker];
+            if (noCache && parseFloat(noCache.preco) > 0) {
+                return {
+                    preco: Number(parseFloat(noCache.preco).toFixed(2)),
+                    atualizadoEm: noCache.atualizadoEm || '',
+                    origem: 'último valor lançado'
+                };
+            }
+
+            const naCarteira = [...carteiraPatrimonio]
+                .reverse()
+                .find(item => normalizarTicker(item.nome) === ticker && parseFloat(item.precoAtual) > 0);
+            if (naCarteira) {
+                return {
+                    preco: Number(parseFloat(naCarteira.precoAtual).toFixed(2)),
+                    atualizadoEm: naCarteira.cotacaoHora || '',
+                    origem: 'último valor lançado na carteira'
+                };
+            }
+
+            return null;
+        }
+
+        function registrarUltimoValorLancado(codigoRaw, precoVal, atualizadoEm) {
+            const ticker = normalizarTicker(codigoRaw);
+            const preco = parseFloat(precoVal);
+            if (!ticker || isNaN(preco) || preco <= 0) return;
+
+            const horaStr = atualizadoEm || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            cotacoesCache[ticker] = {
+                preco: Number(preco.toFixed(2)),
+                atualizadoEm: horaStr,
+                salvoEm: Date.now()
+            };
+            salvarCacheCotacoesLocal();
+            if (dbRef && currentUid) {
+                dbRef.child(`cotacoesCache/${ticker}`).set(cotacoesCache[ticker]);
+            }
+        }
+
+        async function fetchComTimeout(url, timeoutMs = 3000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const resp = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                return await resp.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function consultarCotacaoExterna(codigoRaw) {
+            const ticker = normalizarTicker(codigoRaw);
+            if (!ticker) return null;
+
+            try {
+                const dataBrapi = await fetchComTimeout(`https://brapi.dev/api/quote/${encodeURIComponent(ticker)}`, 2600);
+                const itemBrapi = dataBrapi?.results?.[0];
+                const precoBrapi = parseFloat(itemBrapi?.regularMarketPrice);
+                if (!isNaN(precoBrapi) && precoBrapi > 0) {
+                    return {
+                        preco: Number(precoBrapi.toFixed(2)),
+                        atualizadoEm: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                        origem: 'cotação externa'
+                    };
+                }
+            } catch (e) {}
+
+            try {
+                const yahooSym = ticker.endsWith('.SA') ? ticker : `${ticker}.SA`;
+                const dataYahoo = await fetchComTimeout(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`, 2600);
+                const precoYahoo = parseFloat(dataYahoo?.chart?.result?.[0]?.meta?.regularMarketPrice);
+                if (!isNaN(precoYahoo) && precoYahoo > 0) {
+                    return {
+                        preco: Number(precoYahoo.toFixed(2)),
+                        atualizadoEm: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                        origem: 'cotação externa'
+                    };
+                }
+            } catch (e) {}
+
+            return null;
+        }
+
+        function onInputCodigoAtivo() {
+            const ticker = normalizarTicker(document.getElementById('ativo_nome')?.value);
+            const precoInput = document.getElementById('ativo_preco');
+            const statusEl = document.getElementById('ativo_cotacao_status');
+            if (!ticker) {
+                if (statusEl) statusEl.innerText = 'Se não houver resposta externa, usa o último valor lançado/salvo para o código.';
+                return;
+            }
+            const ultimo = obterUltimoValorLancado(ticker);
+            if (ultimo && precoInput && !precoInput.value) {
+                precoInput.value = ultimo.preco.toFixed(2);
+                if (statusEl) {
+                    statusEl.innerHTML = `📌 <strong>${ultimo.origem}</strong> (${ticker}): <strong>R$ ${ultimo.preco.toFixed(2)}</strong>${ultimo.atualizadoEm ? ` · ${ultimo.atualizadoEm}` : ''}.`;
+                }
+            }
+        }
+
+        async function buscarCotacaoParaFormulario(mostrarAlerta = false) {
+            const codigoEl = document.getElementById('ativo_nome');
+            const precoEl = document.getElementById('ativo_preco');
+            const statusEl = document.getElementById('ativo_cotacao_status');
+            const ticker = normalizarTicker(codigoEl?.value);
+
+            if (!ticker) {
+                if (mostrarAlerta) alert('Digite o código do ativo primeiro (ex.: MXRF11).');
+                return;
+            }
+
+            if (statusEl) statusEl.innerText = `⏳ Buscando cotação para ${ticker}...`;
+            const externa = await consultarCotacaoExterna(ticker);
+
+            if (externa && externa.preco > 0) {
+                if (precoEl) precoEl.value = externa.preco.toFixed(2);
+                registrarUltimoValorLancado(ticker, externa.preco, externa.atualizadoEm);
+                if (statusEl) {
+                    statusEl.innerHTML = `✅ Cotação atualizada (${ticker}): <strong style="color:var(--green);">R$ ${externa.preco.toFixed(2)}</strong> · ${externa.atualizadoEm}`;
+                }
+                return;
+            }
+
+            const ultimo = obterUltimoValorLancado(ticker);
+            if (ultimo && ultimo.preco > 0) {
+                if (precoEl) precoEl.value = ultimo.preco.toFixed(2);
+                if (statusEl) {
+                    statusEl.innerHTML = `📌 Sem resposta externa agora — puxado o <strong>${ultimo.origem}</strong>: <strong style="color:var(--accent);">R$ ${ultimo.preco.toFixed(2)}</strong>${ultimo.atualizadoEm ? ` (${ultimo.atualizadoEm})` : ''}. Você pode editar livremente.`;
+                }
+            } else {
+                if (statusEl) {
+                    statusEl.innerHTML = `⚠️ Sem resposta externa e sem valor anterior salvo para <strong>${ticker}</strong>. Digite o valor atual no campo ao lado e salve.`;
+                }
+                if (mostrarAlerta) alert(`Sem resposta externa para ${ticker}. Digite o valor atual no campo e salve normalmente.`);
+            }
+        }
+
+        async function atualizarCotacoesCarteira(forcarAlerta = false) {
+            const statusEl = document.getElementById('pat-status-cotacoes');
+            if (!carteiraPatrimonio.length) return;
+
+            let atualizouExterna = 0;
+            let usouUltimo = 0;
+
+            for (const item of carteiraPatrimonio) {
+                const ticker = normalizarTicker(item.nome);
+                const externa = await consultarCotacaoExterna(ticker);
+                if (externa && externa.preco > 0) {
+                    item.precoAtual = externa.preco;
+                    item.cotacaoHora = externa.atualizadoEm;
+                    item.origemCotacao = 'externa';
+                    registrarUltimoValorLancado(ticker, externa.preco, externa.atualizadoEm);
+                    atualizouExterna++;
+                } else {
+                    const ultimo = obterUltimoValorLancado(ticker);
+                    if (ultimo && ultimo.preco > 0) {
+                        item.precoAtual = ultimo.preco;
+                        item.cotacaoHora = ultimo.atualizadoEm || item.cotacaoHora || '';
+                        item.origemCotacao = 'ultimo';
+                        usouUltimo++;
+                    }
+                }
+            }
+
+            if (atualizouExterna > 0) {
+                salvarNoFirebase();
+            }
+
+            renderPatrimonio();
+
+            if (statusEl) {
+                const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                if (atualizouExterna > 0 && usouUltimo === 0) {
+                    statusEl.innerHTML = `✅ Cotações atualizadas às <strong>${agora}</strong> (${atualizouExterna} ativo(s)).`;
+                } else if (usouUltimo > 0) {
+                    statusEl.innerHTML = `📌 Usando <strong>último valor lançado</strong> em ${usouUltimo} ativo(s) sem retorno externo · <strong>${agora}</strong>.`;
+                }
+            }
+
+            if (forcarAlerta && atualizouExterna === 0 && usouUltimo > 0) {
+                alert('Cotação externa sem resposta agora — mantido o último valor lançado/salvo nos ativos.');
+            }
+        }
 
         function getRascunhoKey() {
             return `rascunho_lancamento_${currentUid || 'anon'}`;
@@ -1126,8 +1307,12 @@
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') {
                 salvarRascunhoLancamento();
+                clearInterval(autoQuoteTimer);
             } else if (document.visibilityState === 'visible') {
                 restaurarRascunhoLancamento();
+                if (document.getElementById('patrimonio')?.classList.contains('active')) {
+                    iniciarAtualizacaoAutomaticaCotacoes();
+                }
             }
         });
 
@@ -1148,6 +1333,7 @@
             if (user) {
                 currentUid = user.uid;
                 aplicouRascunhoNuvem = false;
+                carregarCacheCotacoesLocal();
                 document.getElementById('landing-screen').style.display = 'none';
                 document.getElementById('app-main').style.display = 'block';
                 restaurarRascunhoLancamento();
@@ -1159,6 +1345,7 @@
             } else {
                 currentUid = null;
                 aplicouRascunhoNuvem = false;
+                clearInterval(autoQuoteTimer);
                 document.getElementById('landing-screen').style.display = 'flex';
                 document.getElementById('app-main').style.display = 'none';
             }
@@ -1181,7 +1368,7 @@
                 auth.signOut().then(() => {
                     auth.createUserWithEmailAndPassword(email, senha).then((cred) => {
                         firebase.database().ref(`usuarios_elite/${cred.user.uid}`).set({
-                            config, gastosMensais, carteiraPatrimonio, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
+                            config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
                         });
                         alert('Conta criada com sucesso!');
                     }).catch(err => alert('Erro: ' + err.message));
@@ -1223,6 +1410,10 @@
                     if (data.config) config = data.config;
                     if (data.gastosMensais) gastosMensais = data.gastosMensais;
                     if (Array.isArray(data.carteiraPatrimonio)) carteiraPatrimonio = data.carteiraPatrimonio;
+                    if (data.cotacoesCache && typeof data.cotacoesCache === 'object') {
+                        cotacoesCache = { ...cotacoesCache, ...data.cotacoesCache };
+                        salvarCacheCotacoesLocal();
+                    }
                     if (data.db) db = data.db;
                     if (data.cofresGerais) cofresGerais = data.cofresGerais;
                     if (data.pendente99) pendente99 = data.pendente99;
@@ -1236,8 +1427,6 @@
                         verificarEGerarRecorrenciasAutomaticas();
                     }
                     if (data.historicoSaidas) historicoSaidas = data.historicoSaidas;
-
-                    mesclarCacheCotacoesLocal();
 
                     if (!aplicouRascunhoNuvem && data.rascunhoLancamento) {
                         aplicouRascunhoNuvem = true;
@@ -1261,10 +1450,9 @@
 
         function salvarNoFirebase() {
             if(dbRef) {
-                salvarCacheCotacoesLocal();
                 const rascunhoAtual = obterEstadoRascunhoAtual();
                 const temRascunho = Object.values(rascunhoAtual).some(v => String(v).trim() !== '');
-                const payload = { config, gastosMensais, carteiraPatrimonio, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+                const payload = { config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
                 if (temRascunho) payload.rascunhoLancamento = rascunhoAtual;
                 dbRef.update(payload);
             }
@@ -1445,6 +1633,15 @@
             salvarNoFirebase(); alert('Configurações e Metas salvas!'); trocarTab('diario');
         }
 
+        function iniciarAtualizacaoAutomaticaCotacoes() {
+            clearInterval(autoQuoteTimer);
+            autoQuoteTimer = setInterval(() => {
+                if (document.getElementById('patrimonio')?.classList.contains('active') && document.visibilityState === 'visible') {
+                    atualizarCotacoesCarteira(false);
+                }
+            }, 60000);
+        }
+
         function trocarTab(tabId, evt) {
             document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -1462,377 +1659,117 @@
             }
             if(tabId === 'patrimonio') {
                 renderPatrimonio();
-                atualizarTodasCotacoes(false);
+                atualizarCotacoesCarteira(false);
+                iniciarAtualizacaoAutomaticaCotacoes();
+            } else {
+                clearInterval(autoQuoteTimer);
             }
             if(tabId === 'config') {
                 atualizarPreviewConfig();
             }
         }
 
-        /* =====================================================================
-           ABA PATRIMÔNIO: COTAÇÃO EM CASCATA + CACHE + MOTOR + PIZZA
-           ===================================================================== */
+        function gerarSvgPizza(fatias, tituloCentro, subCentro, vazioMsg) {
+            const validas = fatias.filter(f => f.valor > 0);
+            const total = validas.reduce((acc, f) => acc + f.valor, 0);
 
-        function getCacheCotacoesKey() {
-            return `cache_cotacoes_patrimonio_${currentUid || 'anon'}`;
-        }
-
-        function lerCacheCotacoesLocal() {
-            try {
-                const raw = localStorage.getItem(getCacheCotacoesKey());
-                return raw ? JSON.parse(raw) : {};
-            } catch (e) {
-                return {};
-            }
-        }
-
-        function salvarCacheCotacoesLocal() {
-            try {
-                const cache = lerCacheCotacoesLocal();
-                carteiraPatrimonio.forEach(item => {
-                    if (item && item.nome) {
-                        cache[item.nome.toUpperCase()] = {
-                            preco: parseFloat(item.cotacaoAtual) || 0,
-                            hora: item.atualizadoEm || '',
-                            fonte: item.fonteCotacao || 'Cache/Manual',
-                            ts: item.timestampCotacao || Date.now()
-                        };
-                    }
-                });
-                localStorage.setItem(getCacheCotacoesKey(), JSON.stringify(cache));
-            } catch (e) {}
-        }
-
-        function mesclarCacheCotacoesLocal() {
-            const cache = lerCacheCotacoesLocal();
-            let alterou = false;
-            carteiraPatrimonio.forEach(item => {
-                const key = String(item.nome || '').trim().toUpperCase();
-                const cached = cache[key];
-                if (cached && cached.preco > 0 && (!item.cotacaoAtual || item.cotacaoAtual <= 0)) {
-                    item.cotacaoAtual = Number(parseFloat(cached.preco).toFixed(2));
-                    item.atualizadoEm = cached.hora || item.atualizadoEm || '';
-                    item.fonteCotacao = cached.fonte || 'Cache local';
-                    item.timestampCotacao = cached.ts || item.timestampCotacao || 0;
-                    alterou = true;
-                }
-            });
-            if (alterou) salvarCacheCotacoesLocal();
-        }
-
-        function setStatusCotacaoForm(texto, cor = 'var(--text-muted)') {
-            const el = document.getElementById('status-cotacao-form');
-            if (el) {
-                el.style.color = cor;
-                el.innerHTML = texto;
-            }
-        }
-
-        function onChangeAtivoInputs() {
-            const classe = document.getElementById('ativo_classe')?.value;
-            const cotInput = document.getElementById('ativo_cotacao');
-            if (classe === 'Renda Fixa' && cotInput && (!cotInput.value || parseFloat(cotInput.value) <= 0)) {
-                cotInput.value = '1.00';
-                setStatusCotacaoForm('🛡️ Renda Fixa: cotação base R$ 1,00 (ajuste livre se quiser).', 'var(--accent)');
-            }
-        }
-
-        function onInputCotacaoManual() {
-            const val = parseFloat(document.getElementById('ativo_cotacao')?.value);
-            if (!isNaN(val) && val > 0) {
-                const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                document.getElementById('ativo_cotacao_hora').value = hora;
-                setStatusCotacaoForm(`✏️ Valor ajustado manualmente: <strong>R$ ${val.toFixed(2)}</strong> (${hora} · sem travas).`, 'var(--green)');
-            }
-        }
-
-        function onInputAtivoTicker() {
-            const ticker = document.getElementById('ativo_nome')?.value.trim().toUpperCase() || '';
-            const classe = document.getElementById('ativo_classe')?.value || 'FII';
-            if (classe === 'Renda Fixa' || ticker.length < 4) return;
-
-            clearTimeout(autoTickerDebounce);
-            autoTickerDebounce = setTimeout(() => {
-                buscarCotacaoFormulario(false);
-            }, 650);
-        }
-
-        function formatarIdadeLeitura(ts) {
-            if (!ts) return 'leitura manual/cache';
-            const diffSeg = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-            if (diffSeg < 15) return 'ao vivo agora';
-            if (diffSeg < 60) return `há ${diffSeg}s (possível lag)`;
-            const min = Math.floor(diffSeg / 60);
-            if (min < 60) return `há ${min}min (com delay)`;
-            const h = Math.floor(min / 60);
-            return `há ${h}h (cache/delay)`;
-        }
-
-        async function fetchComTimeout(url, timeoutMs = 3800) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-                const resp = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-                clearTimeout(timer);
-                if (!resp.ok) return null;
-                return await resp.json();
-            } catch (e) {
-                clearTimeout(timer);
-                return null;
-            }
-        }
-
-        // Busca cotação atual em cascata (Brapi -> Yahoo Finance B3 -> Cache local) sem travar a UI
-        async function consultarCotacaoEmCascata(ticker, classe = 'FII') {
-            const limpo = String(ticker || '').trim().toUpperCase();
-            if (!limpo) return null;
-
-            const horaAgora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            const agoraTs = Date.now();
-
-            // 1) Tentativa primária: Brapi
-            const dataBrapi = await fetchComTimeout(`https://brapi.dev/api/quote/${encodeURIComponent(limpo)}`, 3600);
-            const resBrapi = dataBrapi && Array.isArray(dataBrapi.results) ? dataBrapi.results[0] : null;
-            if (resBrapi && typeof resBrapi.regularMarketPrice === 'number' && resBrapi.regularMarketPrice > 0) {
-                return {
-                    preco: Number(resBrapi.regularMarketPrice.toFixed(2)),
-                    hora: horaAgora,
-                    timestamp: agoraTs,
-                    fonte: 'Brapi',
-                    comDelay: true,
-                    emCache: false
-                };
+            if (!validas.length || total <= 0) {
+                return `
+                    <svg width="148" height="148" viewBox="0 0 148 148" aria-label="${tituloCentro}">
+                        <circle cx="74" cy="74" r="54" fill="none" stroke="#27272a" stroke-width="18"></circle>
+                        <text x="74" y="70" text-anchor="middle" fill="#a1a1aa" font-size="9" font-weight="800">${tituloCentro}</text>
+                        <text x="74" y="84" text-anchor="middle" fill="#f4f4f5" font-size="11" font-weight="800">R$ 0,00</text>
+                    </svg>
+                    <div style="font-size: 9.5px; color: var(--text-muted); text-align: center;">${vazioMsg}</div>
+                `;
             }
 
-            // 2) Tentativa secundária: Yahoo Finance (.SA para ativos da B3)
-            const simboloYahoo = limpo.endsWith('.SA') ? limpo : `${limpo}.SA`;
-            const dataYahoo = await fetchComTimeout(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simboloYahoo)}?interval=1m&range=1d`, 3800);
-            const metaYahoo = dataYahoo && dataYahoo.chart && Array.isArray(dataYahoo.chart.result) && dataYahoo.chart.result[0]
-                ? dataYahoo.chart.result[0].meta
-                : null;
-            if (metaYahoo && typeof metaYahoo.regularMarketPrice === 'number' && metaYahoo.regularMarketPrice > 0) {
-                return {
-                    preco: Number(metaYahoo.regularMarketPrice.toFixed(2)),
-                    hora: horaAgora,
-                    timestamp: agoraTs,
-                    fonte: 'Yahoo',
-                    comDelay: true,
-                    emCache: false
-                };
-            }
+            const raio = 52;
+            const circ = 2 * Math.PI * raio;
+            let offsetAcum = 0;
 
-            // 3) Fallback em cache local caso rede/API tenha lag ou bloqueio temporário
-            const cache = lerCacheCotacoesLocal();
-            if (cache[limpo] && parseFloat(cache[limpo].preco) > 0) {
-                return {
-                    preco: Number(parseFloat(cache[limpo].preco).toFixed(2)),
-                    hora: cache[limpo].hora || horaAgora,
-                    timestamp: cache[limpo].ts || 0,
-                    fonte: 'Cache',
-                    comDelay: true,
-                    emCache: true
-                };
-            }
+            const arcos = validas.map(f => {
+                const pct = f.valor / total;
+                const comp = pct * circ;
+                const circle = `<circle cx="74" cy="74" r="${raio}" fill="none" stroke="${f.cor}" stroke-width="18" stroke-dasharray="${comp.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offsetAcum).toFixed(2)}" transform="rotate(-90 74 74)"></circle>`;
+                offsetAcum += comp;
+                return circle;
+            }).join('');
 
-            if (classe === 'Renda Fixa') {
-                return {
-                    preco: 1.00,
-                    hora: horaAgora,
-                    timestamp: agoraTs,
-                    fonte: 'Base RF',
-                    comDelay: false,
-                    emCache: false
-                };
-            }
+            const legenda = validas.map(f => {
+                const pctStr = ((f.valor / total) * 100).toFixed(1);
+                return `
+                    <div class="pizza-legenda-item" style="border-left: 3px solid ${f.cor};">
+                        <span class="pizza-legenda-nome">${f.nome}</span>
+                        <span style="white-space:nowrap; color:#fff; font-weight:800;">R$ ${f.valor.toFixed(0)} <span style="color:var(--text-muted); font-weight:600;">(${pctStr}%)</span></span>
+                    </div>
+                `;
+            }).join('');
 
-            return null;
+            return `
+                <svg width="148" height="148" viewBox="0 0 148 148" aria-label="${tituloCentro}">
+                    <circle cx="74" cy="74" r="${raio}" fill="none" stroke="#18181b" stroke-width="18"></circle>
+                    ${arcos}
+                    <text x="74" y="69" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-weight="800">${tituloCentro}</text>
+                    <text x="74" y="84" text-anchor="middle" fill="#f4f4f5" font-size="11" font-weight="800">${subCentro || ('R$ ' + total.toFixed(2))}</text>
+                </svg>
+                <div class="pizza-legenda">${legenda}</div>
+            `;
         }
 
-        async function buscarCotacaoFormulario(exibirAvisoManual = true) {
-            const nome = document.getElementById('ativo_nome')?.value.trim().toUpperCase();
-            const classe = document.getElementById('ativo_classe')?.value || 'FII';
-            if (!nome) {
-                if (exibirAvisoManual) alert('Digite o código/ticker do ativo (ex.: MXRF11 ou ITSA4) antes de buscar.');
-                return;
-            }
-
-            const btn = document.getElementById('btn-buscar-cotacao-form');
-            if (btn) btn.innerText = "⏳ Buscando...";
-            setStatusCotacaoForm(`🔄 Consultando cotação de <strong>${nome}</strong> em cascata (timeout curto)...`, 'var(--accent)');
-
-            const info = await consultarCotacaoEmCascata(nome, classe);
-
-            if (btn) btn.innerText = "🌐 Buscar Cotação";
-
-            if (info && info.preco > 0) {
-                const cotInput = document.getElementById('ativo_cotacao');
-                if (cotInput) cotInput.value = info.preco.toFixed(2);
-                document.getElementById('ativo_cotacao_hora').value = info.hora;
-
-                // Atualiza cache local imediatamente
-                const cache = lerCacheCotacoesLocal();
-                cache[nome] = {
-                    preco: info.preco,
-                    hora: info.hora,
-                    fonte: info.fonte,
-                    ts: info.timestamp || Date.now()
-                };
-                localStorage.setItem(getCacheCotacoesKey(), JSON.stringify(cache));
-
-                const avisoModo = info.emCache
-                    ? `⚠️ Sem resposta nova agora; carregado último valor em cache (<strong>R$ ${info.preco.toFixed(2)}</strong> · ${info.hora}). Ajuste manualmente se quiser.`
-                    : `✅ Cotação obtida (${info.fonte}): <strong>R$ ${info.preco.toFixed(2)}</strong> às <strong>${info.hora}</strong> (sujeito a lag de mercado/API; editável à mão).`;
-                setStatusCotacaoForm(avisoModo, info.emCache ? 'var(--accent)' : 'var(--green)');
-            } else {
-                const atualInput = parseFloat(document.getElementById('ativo_cotacao')?.value);
-                if (!isNaN(atualInput) && atualInput > 0) {
-                    setStatusCotacaoForm(`⚠️ Sem resposta externa no momento; mantido <strong>R$ ${atualInput.toFixed(2)}</strong>. Você pode salvar ou ajustar manualmente.`, 'var(--accent)');
-                } else {
-                    setStatusCotacaoForm(`⚠️ Cotação externa indisponível/lenta agora para <strong>${nome}</strong>. Digite o valor atual no campo e salve normalmente.`, 'var(--red)');
-                }
-                if (exibirAvisoManual) {
-                    alert('Consulta externa sem retorno imediato. Você pode digitar a cotação atual manualmente e salvar sem travar.');
-                }
-            }
-        }
-
-        async function atualizarTodasCotacoes(mostrarFeedback = true) {
-            if (atualizandoCotacoesEmAndamento) return;
-            const elegiveis = carteiraPatrimonio.filter(item => item && item.classe !== 'Renda Fixa' && String(item.nome || '').trim() !== '');
-            if (!elegiveis.length) {
-                if (mostrarFeedback) alert('Cadastre pelo menos um ativo de renda variável/fundo para atualizar as cotações.');
-                return;
-            }
-
-            atualizandoCotacoesEmAndamento = true;
-            let atualizados = 0;
-
-            try {
-                for (const item of elegiveis) {
-                    const info = await consultarCotacaoEmCascata(item.nome, item.classe);
-                    if (info && info.preco > 0 && !info.emCache) {
-                        item.cotacaoAtual = info.preco;
-                        item.atualizadoEm = info.hora;
-                        item.timestampCotacao = info.timestamp;
-                        item.fonteCotacao = info.fonte;
-                        atualizados++;
-                    } else if (info && info.emCache && (!item.cotacaoAtual || item.cotacaoAtual <= 0)) {
-                        item.cotacaoAtual = info.preco;
-                        item.atualizadoEm = info.hora;
-                        item.timestampCotacao = info.timestamp;
-                        item.fonteCotacao = info.fonte;
-                    }
-                }
-
-                salvarCacheCotacoesLocal();
-                if (atualizados > 0) {
-                    salvarNoFirebase();
-                }
-                renderPatrimonio();
-
-                if (mostrarFeedback) {
-                    if (atualizados > 0) {
-                        alert(`${atualizados} cotação(ões) atualizada(s) com sucesso!`);
-                    } else {
-                        alert('Nenhuma nova leitura externa retornou agora; últimos valores/cache mantidos sem travar.');
-                    }
-                }
-            } finally {
-                atualizandoCotacoesEmAndamento = false;
-            }
-        }
-
-        function iniciarMonitoramentoPeriodicoPatrimonio() {
-            if (patrimonioRefreshInterval) clearInterval(patrimonioRefreshInterval);
-            // Atualização periódica controlada a cada 45s quando a aba Patrimônio está visível
-            patrimonioRefreshInterval = setInterval(() => {
-                const abaPatrimonio = document.getElementById('patrimonio');
-                const appVisivel = document.getElementById('app-main')?.style.display !== 'none';
-                if (appVisivel && abaPatrimonio && abaPatrimonio.classList.contains('active') && document.visibilityState === 'visible') {
-                    atualizarTodasCotacoes(false);
-                }
-            }, 45000);
-        }
-
-        async function salvarAtivoPatrimonio() {
+        function salvarAtivoPatrimonio() {
             const editId = document.getElementById('edit_ativo_id').value;
             const classe = document.getElementById('ativo_classe').value;
-            const nome = document.getElementById('ativo_nome').value.trim().toUpperCase();
-            let cotacaoInput = parseFloat(document.getElementById('ativo_cotacao').value);
-            const refInput = parseFloat(document.getElementById('ativo_ref').value);
-            const qtdInput = parseFloat(document.getElementById('ativo_qtd').value);
+            const nome = normalizarTicker(document.getElementById('ativo_nome').value);
+            const qtdRaw = document.getElementById('ativo_qtd').value;
+            const qtd = qtdRaw === '' ? 0 : Math.max(0, parseFloat(qtdRaw) || 0);
+            const ultimoSalvo = obterUltimoValorLancado(nome);
+            const precoDigitado = parseFloat(document.getElementById('ativo_preco').value);
+            const precoAtual = (!isNaN(precoDigitado) && precoDigitado > 0)
+                ? Number(precoDigitado.toFixed(2))
+                : (ultimoSalvo?.preco || 0);
+            const refRaw = parseFloat(document.getElementById('ativo_ref').value);
+            const precoRef = (!isNaN(refRaw) && refRaw > 0) ? Number(refRaw.toFixed(2)) : precoAtual;
             const oportunidade = document.getElementById('ativo_oportunidade').value || 'normal';
-            let horaCotacao = document.getElementById('ativo_cotacao_hora').value || '';
-            let timestampCot = Date.now();
-            let fonteCot = 'Manual';
 
             if (!nome) {
-                alert('Informe o código/nome do ativo (ex.: MXRF11 ou ITSA4).');
+                alert('Preencha o código ou nome do ativo.');
+                return;
+            }
+            if (precoAtual <= 0) {
+                alert('Informe ou busque o valor/cotação atual do ativo antes de salvar.');
                 return;
             }
 
-            // Se não digitou cotação ou pediu cadastro rápido, tenta puxar antes de salvar sem travar
-            if (isNaN(cotacaoInput) || cotacaoInput <= 0) {
-                const autoInfo = await consultarCotacaoEmCascata(nome, classe);
-                if (autoInfo && autoInfo.preco > 0) {
-                    cotacaoInput = autoInfo.preco;
-                    horaCotacao = autoInfo.hora;
-                    timestampCot = autoInfo.timestamp || Date.now();
-                    fonteCot = autoInfo.fonte || 'Cascata';
-                } else if (classe === 'Renda Fixa') {
-                    cotacaoInput = 1.00;
-                    horaCotacao = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                    fonteCot = 'Base RF';
-                }
-            } else {
-                if (!horaCotacao) {
-                    horaCotacao = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                }
-                const cache = lerCacheCotacoesLocal();
-                if (cache[nome] && Number(cache[nome].preco) === Number(cotacaoInput.toFixed(2))) {
-                    fonteCot = cache[nome].fonte || 'Cascata';
-                    timestampCot = cache[nome].ts || Date.now();
-                }
-            }
-
-            if (isNaN(cotacaoInput) || cotacaoInput <= 0) {
-                alert('Não foi possível obter cotação automática agora. Digite o valor atual no campo de Cotação Atual e salve.');
-                return;
-            }
-
-            const cotacaoAtual = Number(cotacaoInput.toFixed(2));
-            // Quantidade opcional: vazio ou 0 vira 0 (modo acompanhar / simular aporte)
-            const qtdAtual = (!isNaN(qtdInput) && qtdInput > 0) ? Number(qtdInput.toFixed(4)) : 0;
-            const precoRef = (!isNaN(refInput) && refInput > 0) ? Number(refInput.toFixed(2)) : cotacaoAtual;
+            const horaAgora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            registrarUltimoValorLancado(nome, precoAtual, horaAgora);
 
             if (editId) {
-                const item = carteiraPatrimonio.find(x => String(x.id) === String(editId));
+                const item = carteiraPatrimonio.find(x => x.id == editId);
                 if (item) {
                     item.classe = classe;
                     item.nome = nome;
-                    item.cotacaoAtual = cotacaoAtual;
+                    item.qtd = qtd;
+                    item.precoAtual = precoAtual;
                     item.precoRef = precoRef;
-                    item.qtdAtual = qtdAtual;
+                    item.cotacaoHora = horaAgora;
+                    item.origemCotacao = (!isNaN(precoDigitado) && precoDigitado > 0) ? 'manual/ultimo' : 'ultimo';
                     item.oportunidade = oportunidade;
-                    item.atualizadoEm = horaCotacao;
-                    item.timestampCotacao = timestampCot;
-                    item.fonteCotacao = fonteCot;
                 }
-                alert('Ativo atualizado!');
+                alert('Ativo atualizado na carteira!');
             } else {
                 carteiraPatrimonio.push({
                     id: Date.now(),
                     classe,
                     nome,
-                    cotacaoAtual,
+                    qtd,
+                    precoAtual,
                     precoRef,
-                    qtdAtual,
-                    oportunidade,
-                    atualizadoEm: horaCotacao,
-                    timestampCotacao: timestampCot,
-                    fonteCotacao: fonteCot
+                    cotacaoHora: horaAgora,
+                    origemCotacao: (!isNaN(precoDigitado) && precoDigitado > 0) ? 'manual/ultimo' : 'ultimo',
+                    oportunidade
                 });
-                alert(qtdAtual === 0 ? 'Ativo cadastrado em modo acompanhar/simular (Qtd 0)!' : 'Ativo adicionado à carteira!');
+                alert('Ativo salvo na carteira!');
             }
 
             cancelarEdicaoAtivo();
@@ -1841,21 +1778,16 @@
         }
 
         function editarAtivoPatrimonio(id) {
-            const item = carteiraPatrimonio.find(x => String(x.id) === String(id));
+            const item = carteiraPatrimonio.find(x => x.id === id);
             if (!item) return;
-
             document.getElementById('edit_ativo_id').value = item.id;
-            document.getElementById('ativo_classe').value = item.classe || 'FII';
-            document.getElementById('ativo_nome').value = item.nome || '';
-            document.getElementById('ativo_cotacao').value = item.cotacaoAtual || '';
+            document.getElementById('ativo_classe').value = item.classe;
+            document.getElementById('ativo_nome').value = item.nome;
+            document.getElementById('ativo_preco').value = item.precoAtual || '';
             document.getElementById('ativo_ref').value = item.precoRef || '';
-            document.getElementById('ativo_qtd').value = (item.qtdAtual && item.qtdAtual > 0) ? item.qtdAtual : '';
+            document.getElementById('ativo_qtd').value = item.qtd || '';
             document.getElementById('ativo_oportunidade').value = item.oportunidade || 'normal';
-            document.getElementById('ativo_cotacao_hora').value = item.atualizadoEm || '';
-
-            const idadeTxt = formatarIdadeLeitura(item.timestampCotacao);
-            setStatusCotacaoForm(`✏️ Editando <strong>${item.nome}</strong> · Última cotação: <strong>R$ ${parseFloat(item.cotacaoAtual || 0).toFixed(2)}</strong> (${item.atualizadoEm || '--:--'} · ${idadeTxt}).`, 'var(--blue)');
-
+            document.getElementById('ativo_cotacao_status').innerHTML = `✏️ Editando <strong>${item.nome}</strong> · Valor salvo: <strong>R$ ${(item.precoAtual || 0).toFixed(2)}</strong>`;
             document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Alterações do Ativo";
             document.getElementById('btn-cancelar-ativo').style.display = 'block';
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1864,180 +1796,46 @@
         function cancelarEdicaoAtivo() {
             document.getElementById('edit_ativo_id').value = '';
             document.getElementById('ativo_nome').value = '';
-            document.getElementById('ativo_cotacao').value = '';
+            document.getElementById('ativo_preco').value = '';
             document.getElementById('ativo_ref').value = '';
             document.getElementById('ativo_qtd').value = '';
-            document.getElementById('ativo_cotacao_hora').value = '';
             document.getElementById('ativo_oportunidade').value = 'normal';
+            document.getElementById('ativo_cotacao_status').innerText = 'Se não houver resposta externa, usa o último valor lançado/salvo para o código.';
             document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Ativo na Carteira";
             document.getElementById('btn-cancelar-ativo').style.display = 'none';
-            setStatusCotacaoForm('⏱️ Cotação ao vivo com fallback manual: digite o ticker ou informe o preço atual diretamente.', 'var(--text-muted)');
         }
 
         function removerAtivoPatrimonio(id) {
-            if (confirm('Apagar este ativo da carteira?')) {
-                if (String(document.getElementById('edit_ativo_id').value) === String(id)) {
-                    cancelarEdicaoAtivo();
-                }
-                carteiraPatrimonio = carteiraPatrimonio.filter(x => String(x.id) !== String(id));
+            if (confirm('Remover este ativo da sua carteira?')) {
+                carteiraPatrimonio = carteiraPatrimonio.filter(x => x.id !== id);
                 salvarNoFirebase();
                 renderPatrimonio();
             }
         }
 
-        /* Motor inteligente sem meta travada nem % fixa escolhida pelo usuário */
-        function calcularDistribuicaoInteligente(ativos, valorAporte) {
-            const totalCarteira = ativos.reduce((acc, a) => acc + ((parseFloat(a.qtdAtual) || 0) * (parseFloat(a.cotacaoAtual) || 1)), 0);
+        function aplicarAporteSugeridoItem(idAtivo) {
+            const itemSug = ultimoPlanoAporte.find(x => x.id === idAtivo);
+            const item = carteiraPatrimonio.find(x => x.id === idAtivo);
+            if (!item || !itemSug || itemSug.aporteSugerido <= 0) return;
 
-            // Contagem por classe para equilibrar entre classes ativas
-            const contagemClasse = {};
-            const saldoClasse = {};
-            ativos.forEach(a => {
-                const cl = a.classe || 'FII';
-                const saldo = (parseFloat(a.qtdAtual) || 0) * (parseFloat(a.cotacaoAtual) || 1);
-                contagemClasse[cl] = (contagemClasse[cl] || 0) + 1;
-                saldoClasse[cl] = (saldoClasse[cl] || 0) + saldo;
-            });
+            const cotasCompradas = itemSug.cotasCompradas || 0;
+            const resumoMsg = cotasCompradas > 0
+                ? `Aplicar R$ ${itemSug.aporteSugerido.toFixed(2)} (${cotasCompradas} unid.) em ${item.nome}?`
+                : `Aplicar R$ ${itemSug.aporteSugerido.toFixed(2)} em ${item.nome}?`;
 
-            const numClasses = Math.max(1, Object.keys(contagemClasse).length);
-            const saldoIdealPorClasse = totalCarteira > 0 ? (totalCarteira / numClasses) : 0;
+            if (!confirm(resumoMsg)) return;
 
-            const enriquecidos = ativos.map((a, idx) => {
-                const cotacao = Math.max(0.01, parseFloat(a.cotacaoAtual) || 1);
-                const qtdAtual = Math.max(0, parseFloat(a.qtdAtual) || 0);
-                const saldoAtual = Number((qtdAtual * cotacao).toFixed(2));
-                const ref = parseFloat(a.precoRef) > 0 ? parseFloat(a.precoRef) : cotacao;
-
-                // Desconto relativo: se cotação atual < referência, descontoPositivo > 0
-                const descontoRelativo = (ref - cotacao) / ref; // ex.: +0.08 se caiu 8%
-                const fatorDesconto = Math.max(0.55, Math.min(1.85, 1 + descontoRelativo * 2.5));
-
-                // Equilíbrio por classe: se a classe está abaixo do saldo médio por classe, sobe levemente
-                const cl = a.classe || 'FII';
-                const gapClasse = totalCarteira > 0 ? ((saldoIdealPorClasse - (saldoClasse[cl] || 0)) / Math.max(1, totalCarteira)) : 0;
-                const fatorClasse = Math.max(0.7, Math.min(1.45, 1 + gapClasse * 1.4));
-
-                // Prioridade/oportunidade marcada pelo usuário
-                const fatorOport = a.oportunidade === 'alta' ? 1.35 : 1.0;
-
-                // Divide o peso da classe entre os ativos daquela classe
-                const pesoBase = (1 / numClasses) / Math.max(1, contagemClasse[cl] || 1);
-                const scoreIdeal = pesoBase * fatorDesconto * fatorClasse * fatorOport;
-
-                return {
-                    ...a,
-                    _idx: idx,
-                    cotacao,
-                    qtdAtual,
-                    saldoAtual,
-                    ref,
-                    descontoRelativo,
-                    scoreIdeal,
-                    valorAlocado: 0,
-                    cotasCompra: 0,
-                    motivoCurto: ""
-                };
-            });
-
-            let alocadoTotal = 0;
-
-            if (valorAporte > 0 && enriquecidos.length > 0) {
-                const somaScores = enriquecidos.reduce((acc, item) => acc + item.scoreIdeal, 0) || 1;
-
-                // Primeira passagem: converte intenção ideal em cotas inteiras para ativos de renda variável/fundos
-                // e em valor direto para Renda Fixa
-                enriquecidos.forEach(item => {
-                    const verbaBruta = (valorAporte * item.scoreIdeal) / somaScores;
-                    if (item.classe === 'Renda Fixa') {
-                        const valRF = Number(Math.min(valorAporte - alocadoTotal, verbaBruta).toFixed(2));
-                        if (valRF > 0) {
-                            item.valorAlocado = valRF;
-                            item.cotasCompra = 0;
-                            alocadoTotal = Number((alocadoTotal + valRF).toFixed(2));
-                        }
-                    } else {
-                        const cotas = Math.floor(verbaBruta / item.cotacao);
-                        if (cotas > 0 && (alocadoTotal + cotas * item.cotacao) <= valorAporte + 0.001) {
-                            item.cotasCompra = cotas;
-                            item.valorAlocado = Number((cotas * item.cotacao).toFixed(2));
-                            alocadoTotal = Number((alocadoTotal + item.valorAlocado).toFixed(2));
-                        }
-                    }
-                });
-
-                // Segunda passagem: aproveita sobra em cotas inteiras de maior score que ainda caibam no orçamento
-                let sobra = Number((valorAporte - alocadoTotal).toFixed(2));
-                const ordenadosPorScore = [...enriquecidos].sort((a, b) => b.scoreIdeal - a.scoreIdeal);
-
-                let progrediu = true;
-                while (progrediu && sobra > 0.009) {
-                    progrediu = false;
-                    for (const cand of ordenadosPorScore) {
-                        if (cand.classe === 'Renda Fixa') {
-                            if (sobra >= 1) {
-                                const add = Number(sobra.toFixed(2));
-                                cand.valorAlocado = Number((cand.valorAlocado + add).toFixed(2));
-                                alocadoTotal = Number((alocadoTotal + add).toFixed(2));
-                                sobra = Number((valorAporte - alocadoTotal).toFixed(2));
-                                progrediu = true;
-                                break;
-                            }
-                        } else if (cand.cotacao <= sobra + 0.001) {
-                            cand.cotasCompra += 1;
-                            cand.valorAlocado = Number((cand.valorAlocado + cand.cotacao).toFixed(2));
-                            alocadoTotal = Number((alocadoTotal + cand.cotacao).toFixed(2));
-                            sobra = Number((valorAporte - alocadoTotal).toFixed(2));
-                            progrediu = true;
-                            break;
-                        }
-                    }
-                }
+            const preco = parseFloat(item.precoAtual) || 0;
+            const qtdAtual = parseFloat(item.qtd) || 0;
+            if (preco > 0) {
+                item.qtd = Number((qtdAtual + itemSug.aporteSugerido / preco).toFixed(4));
             }
+            registrarUltimoValorLancado(item.nome, preco, new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
 
-            enriquecidos.forEach(item => {
-                if (item.oportunidade === 'alta' && item.descontoRelativo > 0.01) {
-                    item.motivoCurto = `🔥 Oportunidade + desconto (${(item.descontoRelativo * 100).toFixed(1)}%)`;
-                } else if (item.oportunidade === 'alta') {
-                    item.motivoCurto = `🔥 Foco de oportunidade`;
-                } else if (item.descontoRelativo > 0.01) {
-                    item.motivoCurto = `📉 Abaixo da ref. (${(item.descontoRelativo * 100).toFixed(1)}%)`;
-                } else if (item.descontoRelativo < -0.02) {
-                    item.motivoCurto = `📈 Acima da ref. (+${(Math.abs(item.descontoRelativo) * 100).toFixed(1)}%)`;
-                } else {
-                    item.motivoCurto = `⚖️ Equilíbrio inteligente`;
-                }
-            });
-
-            const sobraFinal = Math.max(0, Number((valorAporte - alocadoTotal).toFixed(2)));
-            return {
-                itens: enriquecidos,
-                totalCarteira,
-                alocadoTotal,
-                sobraFinal
-            };
-        }
-
-        function aplicarAporteInteligente(idAtivo, valorSugerido, cotasSugeridas) {
-            if (!valorSugerido || valorSugerido <= 0) return;
-            const item = carteiraPatrimonio.find(x => String(x.id) === String(idAtivo));
-            if (!item) return;
-
-            const descCotas = cotasSugeridas > 0 ? ` (${cotasSugeridas} cota(s)/unid.)` : '';
-            if (!confirm(`Aplicar R$ ${valorSugerido.toFixed(2)}${descCotas} em ${item.nome}?`)) return;
-
-            const cotacao = Math.max(0.01, parseFloat(item.cotacaoAtual) || 1);
-            if (item.classe === 'Renda Fixa') {
-                item.qtdAtual = Number(((parseFloat(item.qtdAtual) || 0) + valorSugerido).toFixed(2));
-            } else {
-                const addQtd = cotasSugeridas > 0 ? cotasSugeridas : (valorSugerido / cotacao);
-                item.qtdAtual = Number(((parseFloat(item.qtdAtual) || 0) + addQtd).toFixed(2));
-            }
-
-            // Reduz o valor disponível restante do aporte para facilitar aportes sequenciais
             const inputAporte = document.getElementById('pat_valor_aporte_input');
-            if (inputAporte) {
-                const atualInput = parseFloat(inputAporte.value) || 0;
-                const restante = Math.max(0, Number((atualInput - valorSugerido).toFixed(2)));
+            const valorAtualInput = parseFloat(inputAporte?.value) || 0;
+            if (inputAporte && valorAtualInput > 0) {
+                const restante = Math.max(0, Number((valorAtualInput - itemSug.aporteSugerido).toFixed(2)));
                 inputAporte.value = restante > 0 ? restante.toFixed(2) : '';
             }
 
@@ -2045,167 +1843,210 @@
             renderPatrimonio();
         }
 
-        /* Desenha gráfico de pizza (donut SVG) limpo e responsivo ao toque/visual */
-        function desenharGraficoPizza(svgId, legendaId, fatias, corFallbackArray) {
-            const svg = document.getElementById(svgId);
-            const legenda = document.getElementById(legendaId);
-            if (!svg || !legenda) return;
+        function calcularDistribuicaoInteligente(ativos, valorDisponivel) {
+            if (!ativos.length) return { itens: [], totalAlocado: 0, sobra: valorDisponivel };
 
-            const validas = fatias.filter(f => f.valor > 0.009);
-            const total = validas.reduce((acc, f) => acc + f.valor, 0);
-
-            if (!validas.length || total <= 0) {
-                svg.innerHTML = `
-                    <circle cx="84" cy="84" r="56" fill="none" stroke="#27272a" stroke-width="22"></circle>
-                    <text x="84" y="81" text-anchor="middle" fill="#a1a1aa" font-size="10" font-weight="700">SEM SALDO</text>
-                    <text x="84" y="95" text-anchor="middle" fill="#71717a" font-size="9">R$ 0,00</text>
-                `;
-                legenda.innerHTML = `<span style="font-size:10px; color:var(--text-muted); grid-column: 1 / -1;">Cadastre ativos com saldo para visualizar a pizza.</span>`;
-                return;
-            }
-
-            const cx = 84, cy = 84, raioExterno = 70, raioInterno = 42;
-            let anguloAcumulado = -90;
-            let pathsHtml = '';
-
-            validas.forEach((f, idx) => {
-                const cor = f.cor || corFallbackArray[idx % corFallbackArray.length];
-                const pct = f.valor / total;
-                const anguloFatia = pct * 360;
-
-                if (validas.length === 1 || anguloFatia >= 359.9) {
-                    pathsHtml += `
-                        <circle cx="${cx}" cy="${cy}" r="${(raioExterno + raioInterno) / 2}" fill="none" stroke="${cor}" stroke-width="${raioExterno - raioInterno}">
-                            <title>${f.label}: R$ ${f.valor.toFixed(2)} (${(pct * 100).toFixed(1)}%)</title>
-                        </circle>
-                    `;
-                } else {
-                    const startRad = (anguloAcumulado * Math.PI) / 180;
-                    const endRad = ((anguloAcumulado + anguloFatia) * Math.PI) / 180;
-                    const largeArc = anguloFatia > 180 ? 1 : 0;
-
-                    const x1Ext = cx + raioExterno * Math.cos(startRad);
-                    const y1Ext = cy + raioExterno * Math.sin(startRad);
-                    const x2Ext = cx + raioExterno * Math.cos(endRad);
-                    const y2Ext = cy + raioExterno * Math.sin(endRad);
-
-                    const x2Int = cx + raioInterno * Math.cos(endRad);
-                    const y2Int = cy + raioInterno * Math.sin(endRad);
-                    const x1Int = cx + raioInterno * Math.cos(startRad);
-                    const y1Int = cy + raioInterno * Math.sin(startRad);
-
-                    const d = [
-                        `M ${x1Ext.toFixed(2)} ${y1Ext.toFixed(2)}`,
-                        `A ${raioExterno} ${raioExterno} 0 ${largeArc} 1 ${x2Ext.toFixed(2)} ${y2Ext.toFixed(2)}`,
-                        `L ${x2Int.toFixed(2)} ${y2Int.toFixed(2)}`,
-                        `A ${raioInterno} ${raioInterno} 0 ${largeArc} 0 ${x1Int.toFixed(2)} ${y1Int.toFixed(2)}`,
-                        'Z'
-                    ].join(' ');
-
-                    pathsHtml += `<path d="${d}" fill="${cor}" stroke="#0d0d0f" stroke-width="1.5"><title>${f.label}: R$ ${f.valor.toFixed(2)} (${(pct * 100).toFixed(1)}%)</title></path>`;
-                }
-
-                anguloAcumulado += anguloFatia;
+            const comSaldo = ativos.map(item => {
+                const preco = parseFloat(item.precoAtual) || 0;
+                const qtd = parseFloat(item.qtd) || 0;
+                const ref = parseFloat(item.precoRef) || preco;
+                const saldoAtual = Number((qtd * preco).toFixed(2));
+                const descontoPct = (ref > 0 && preco > 0) ? ((ref - preco) / ref) : 0;
+                return {
+                    ...item,
+                    preco,
+                    qtd,
+                    ref,
+                    saldoAtual,
+                    descontoPct,
+                    pesoIdeal: 1,
+                    aporteSugerido: 0,
+                    cotasCompradas: 0,
+                    motivo: 'Equilíbrio'
+                };
             });
 
-            pathsHtml += `
-                <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-weight="700">TOTAL</text>
-                <text x="${cx}" y="${cy + 11}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800">R$ ${total.toFixed(0)}</text>
-            `;
+            if (valorDisponivel <= 0) {
+                return { itens: comSaldo, totalAlocado: 0, sobra: 0 };
+            }
 
-            svg.innerHTML = pathsHtml;
+            const saldoTotal = comSaldo.reduce((acc, x) => acc + x.saldoAtual, 0);
+            const n = comSaldo.length;
 
-            legenda.innerHTML = validas.map((f, idx) => {
-                const cor = f.cor || corFallbackArray[idx % corFallbackArray.length];
-                const pctTxt = ((f.valor / total) * 100).toFixed(1);
-                return `
-                    <div class="pizza-legenda-item">
-                        <span class="pizza-cor-dot" style="background:${cor};"></span>
-                        <div class="pizza-legenda-txt">
-                            <strong style="color:#fff;">${f.label}</strong>
-                            <div style="color:var(--text-muted); font-size:8.5px;">R$ ${f.valor.toFixed(2)} (${pctTxt}%)</div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            comSaldo.forEach(x => {
+                let score = 1.0;
+                let motivos = [];
+
+                if (saldoTotal > 0) {
+                    const pesoAtual = x.saldoAtual / saldoTotal;
+                    const pesoNeutro = 1 / n;
+                    const diferencaEquilibrio = Math.max(-0.35, Math.min(0.45, pesoNeutro - pesoAtual));
+                    score += diferencaEquilibrio * 1.4;
+                }
+
+                if (x.descontoPct > 0.01) {
+                    const bonusDesconto = Math.min(0.65, x.descontoPct * 2.5);
+                    score += bonusDesconto;
+                    motivos.push(`desconto ${(x.descontoPct * 100).toFixed(1)}%`);
+                } else if (x.descontoPct < -0.02) {
+                    const corteAlta = Math.min(0.35, Math.abs(x.descontoPct) * 1.2);
+                    score = Math.max(0.35, score - corteAlta);
+                    motivos.push('preço alto');
+                }
+
+                if (x.oportunidade === 'alta') {
+                    score += 0.25;
+                    motivos.push('oportunidade');
+                }
+
+                if (x.preco > 0 && x.preco > valorDisponivel) {
+                    score *= 0.25;
+                }
+
+                x.score = Math.max(0.1, score);
+                x.motivo = motivos.length ? motivos.join(' · ') : 'Peso equilibrado';
+            });
+
+            const somaScores = comSaldo.reduce((acc, x) => acc + x.score, 0);
+            comSaldo.forEach(x => {
+                x.pesoIdeal = somaScores > 0 ? (x.score / somaScores) : (1 / n);
+            });
+
+            let restante = Number(valorDisponivel.toFixed(2));
+            const fracionaveis = comSaldo.filter(x => x.classe === 'Renda Fixa' || x.preco <= 0);
+            const cotaveis = comSaldo.filter(x => x.classe !== 'Renda Fixa' && x.preco > 0);
+
+            cotaveis.forEach(x => {
+                const verbaBruta = valorDisponivel * x.pesoIdeal;
+                const cotas = Math.floor(verbaBruta / x.preco);
+                if (cotas > 0) {
+                    const gasto = Number((cotas * x.preco).toFixed(2));
+                    if (gasto <= restante + 0.001) {
+                        x.cotasCompradas = cotas;
+                        x.aporteSugerido = Number((x.aporteSugerido + gasto).toFixed(2));
+                        restante = Number(Math.max(0, restante - gasto).toFixed(2));
+                    }
+                }
+            });
+
+            let comprouExtra = true;
+            while (restante > 0.01 && comprouExtra && cotaveis.length > 0) {
+                comprouExtra = false;
+                const candidatos = cotaveis
+                    .filter(x => x.preco <= restante + 0.001)
+                    .sort((a, b) => (b.score / b.preco) - (a.score / a.preco));
+
+                if (candidatos.length > 0) {
+                    const escolhido = candidatos[0];
+                    escolhido.cotasCompradas += 1;
+                    escolhido.aporteSugerido = Number((escolhido.aporteSugerido + escolhido.preco).toFixed(2));
+                    restante = Number(Math.max(0, restante - escolhido.preco).toFixed(2));
+                    comprouExtra = true;
+                }
+            }
+
+            if (fracionaveis.length > 0 && restante > 0.01) {
+                const somaScoreFrac = fracionaveis.reduce((acc, x) => acc + x.score, 0);
+                let alocadoFrac = 0;
+                fracionaveis.forEach((x, idx) => {
+                    const fatia = idx === fracionaveis.length - 1
+                        ? Number(Math.max(0, restante - alocadoFrac).toFixed(2))
+                        : Number(((restante * x.score) / somaScoreFrac).toFixed(2));
+                    x.aporteSugerido = Number((x.aporteSugerido + fatia).toFixed(2));
+                    alocadoFrac = Number((alocadoFrac + fatia).toFixed(2));
+                });
+                restante = Number(Math.max(0, restante - alocadoFrac).toFixed(2));
+            }
+
+            const totalAlocado = Number((valorDisponivel - restante).toFixed(2));
+            return { itens: comSaldo, totalAlocado, sobra: restante };
         }
 
         function renderPatrimonio() {
-            const valorAporte = Math.max(0, parseFloat(document.getElementById('pat_valor_aporte_input')?.value) || 0);
-            const resultado = calcularDistribuicaoInteligente(carteiraPatrimonio, valorAporte);
+            const valorAporteInput = Math.max(0, parseFloat(document.getElementById('pat_valor_aporte_input')?.value) || 0);
+            const resultado = calcularDistribuicaoInteligente(carteiraPatrimonio, valorAporteInput);
+            ultimoPlanoAporte = resultado.itens;
 
+            const totalCarteira = resultado.itens.reduce((acc, x) => acc + x.saldoAtual, 0);
             const elTotal = document.getElementById('pat-total-carteira');
-            const elAlocado = document.getElementById('pat-alocado-agora');
-            const elSobra = document.getElementById('pat-sobra-troco');
+            const elAlocado = document.getElementById('pat-valor-alocado');
+            const elSobra = document.getElementById('pat-sobra-aporte');
             const elResumo = document.getElementById('pat-resumo-inteligente');
             const elLista = document.getElementById('lista-ativos-patrimonio');
-            const badgeAtivos = document.getElementById('pizza-badge-ativos');
+            const elPizzaAtual = document.getElementById('pizza-carteira-atual');
+            const elPizzaAporte = document.getElementById('pizza-aporte-sugerido');
 
-            if (elTotal) elTotal.innerText = `R$ ${resultado.totalCarteira.toFixed(2)}`;
-            if (elAlocado) elAlocado.innerText = `R$ ${resultado.alocadoTotal.toFixed(2)}`;
-            if (elSobra) elSobra.innerText = `R$ ${resultado.sobraFinal.toFixed(2)}`;
+            if (elTotal) elTotal.innerText = `R$ ${totalCarteira.toFixed(2)}`;
+            if (elAlocado) elAlocado.innerText = `R$ ${resultado.totalAlocado.toFixed(2)}`;
+            if (elSobra) elSobra.innerText = `R$ ${resultado.sobra.toFixed(2)}`;
 
-            if (!resultado.itens.length) {
-                if (elResumo) elResumo.innerHTML = 'Cadastre seus ativos (FIIs, ações, fundos ou renda fixa) para o sistema calcular o aporte ideal sozinho.';
+            const coresPizza = ['#2ecc71', '#3b82f6', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#ef4444', '#84cc16'];
+
+            if (elPizzaAtual) {
+                const fatiasAtuais = resultado.itens.map((x, idx) => ({
+                    nome: x.nome,
+                    valor: x.saldoAtual,
+                    cor: coresPizza[idx % coresPizza.length]
+                }));
+                elPizzaAtual.innerHTML = gerarSvgPizza(
+                    fatiasAtuais,
+                    'PATRIMÔNIO',
+                    `R$ ${totalCarteira.toFixed(2)}`,
+                    'Cadastre quantidades ou aplique aportes para ver a pizza da carteira.'
+                );
+            }
+
+            if (elPizzaAporte) {
+                const fatiasAporte = resultado.itens
+                    .filter(x => x.aporteSugerido > 0)
+                    .map((x, idx) => ({
+                        nome: x.nome,
+                        valor: x.aporteSugerido,
+                        cor: coresPizza[idx % coresPizza.length]
+                    }));
+                elPizzaAporte.innerHTML = gerarSvgPizza(
+                    fatiasAporte,
+                    'APORTE',
+                    `R$ ${resultado.totalAlocado.toFixed(2)}`,
+                    'Digite um valor de aporte (ex.: 500) para ver a pizza sugerida.'
+                );
+            }
+
+            if (!carteiraPatrimonio.length) {
+                if (elResumo) elResumo.innerHTML = 'Cadastre seus ativos (FIIs, ações, fundos ou renda fixa). A quantidade pode ficar em branco ou 0 para simular/acompanhar.';
                 if (elLista) elLista.innerHTML = '<span style="font-size:11px; color:var(--text-muted); grid-column: 1 / -1;">Nenhum ativo cadastrado ainda.</span>';
-                desenharGraficoPizza('svg-pizza-ativos', 'legenda-pizza-ativos', [], CORES_PIZZA);
-                desenharGraficoPizza('svg-pizza-classes', 'legenda-pizza-classes', [], CORES_PIZZA);
                 return;
             }
 
-            const contemplados = resultado.itens.filter(i => i.valorAlocado > 0);
+            const destaques = [...resultado.itens]
+                .filter(x => x.aporteSugerido > 0)
+                .sort((a, b) => b.aporteSugerido - a.aporteSugerido);
+
             if (elResumo) {
-                if (valorAporte > 0 && contemplados.length > 0) {
-                    const resumoItens = contemplados
-                        .map(i => `<strong>${i.nome}</strong>: R$ ${i.valorAlocado.toFixed(2)}${i.cotasCompra > 0 ? ` (${i.cotasCompra}x)` : ''}`)
-                        .join(' · ');
-                    elResumo.innerHTML = `🧠 <strong>Distribuição Ideal:</strong> ${resumoItens}${resultado.sobraFinal > 0 ? `<br><span style="color:var(--accent);">Sobra/troco sem cota inteira: R$ ${resultado.sobraFinal.toFixed(2)}</span>` : ''}`;
-                } else if (valorAporte > 0) {
-                    elResumo.innerHTML = `💡 O valor de <strong>R$ ${valorAporte.toFixed(2)}</strong> está abaixo da cotação mínima de unidade inteira dos ativos cadastrados.`;
+                if (valorAporteInput > 0 && destaques.length > 0) {
+                    const topResumo = destaques.slice(0, 3).map(d => {
+                        const unidTxt = d.cotasCompradas > 0 ? ` (${d.cotasCompradas} unid.)` : '';
+                        return `<strong>${d.nome}</strong>: R$ ${d.aporteSugerido.toFixed(2)}${unidTxt}`;
+                    }).join(' · ');
+                    elResumo.innerHTML = `🧠 <strong>Distribuição Inteligente:</strong> alocou <strong>R$ ${resultado.totalAlocado.toFixed(2)}</strong> de R$ ${valorAporteInput.toFixed(2)} e deixou <strong>R$ ${resultado.sobra.toFixed(2)}</strong> de sobra.<br>📌 Destaques: ${topResumo}.`;
                 } else {
-                    elResumo.innerHTML = `📌 Digite o valor que você quer investir (ex.: <strong>500</strong>) e o sistema escolhe sozinho o peso ideal de cada ativo.`;
+                    elResumo.innerHTML = `📌 Digite quanto deseja investir (ex.: <strong>500</strong>) para o sistema calcular automaticamente onde cada parte encaixa melhor.`;
                 }
             }
 
-            if (badgeAtivos) {
-                badgeAtivos.innerText = valorAporte > 0 ? 'PÓS-APORTE' : 'ATUAL';
-            }
-
-            // Pizza 1: visão de cada ativo considerando o aporte sugerido atual
-            const fatiasAtivos = resultado.itens.map((item, idx) => ({
-                label: item.nome,
-                valor: Number((item.saldoAtual + item.valorAlocado).toFixed(2)),
-                cor: CORES_PIZZA[idx % CORES_PIZZA.length]
-            }));
-            desenharGraficoPizza('svg-pizza-ativos', 'legenda-pizza-ativos', fatiasAtivos, CORES_PIZZA);
-
-            // Pizza 2: visão por classe (FII, Ação, Fundo, Renda Fixa) considerando o aporte sugerido
-            const mapaClasses = {};
-            resultado.itens.forEach(item => {
-                const cl = item.classe || 'FII';
-                mapaClasses[cl] = Number(((mapaClasses[cl] || 0) + item.saldoAtual + item.valorAlocado).toFixed(2));
-            });
-            const fatiasClasses = Object.keys(mapaClasses).map(cl => ({
-                label: cl,
-                valor: mapaClasses[cl],
-                cor: CORES_CLASSE[cl] || '#2ecc71'
-            }));
-            desenharGraficoPizza('svg-pizza-classes', 'legenda-pizza-classes', fatiasClasses, CORES_PIZZA);
-
-            // Cards dos ativos em grade de 2 colunas
             if (elLista) {
-                elLista.innerHTML = resultado.itens.map((c, idx) => {
-                    const corBadge = CORES_CLASSE[c.classe] || '#2ecc71';
-                    const idadeTxt = formatarIdadeLeitura(c.timestampCotacao);
-                    const horaTxt = c.atualizadoEm ? ` · ${c.atualizadoEm} (${idadeTxt})` : ` · ${idadeTxt}`;
-                    const modoSimulacaoTxt = c.qtdAtual === 0 ? `<span style="color:var(--accent); font-weight:700;">Simulação / Acompanhar (Qtd 0)</span>` : `Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong> (${c.qtdAtual})`;
+                elLista.innerHTML = resultado.itens.map(c => {
+                    const tagOport = c.oportunidade === 'alta'
+                        ? `<span class="badge-obs badge-excelente">🔥 OPORT.</span>`
+                        : `<span class="badge-obs badge-medio">${c.classe}</span>`;
+                    const origemTag = c.origemCotacao === 'externa' ? 'Atual' : 'Último';
                     return `
                         <div class="ativo-card-item">
                             <div>
                                 <div class="ativo-topo">
                                     <div class="ativo-titulo-bloco">
                                         <div class="ativo-nome">${c.nome}</div>
-                                        <span class="badge-obs" style="background:rgba(255,255,255,0.05); color:${corBadge}; border:1px solid ${corBadge}44; margin-top:3px;">${c.classe}</span>
+                                        <div style="margin-top:3px;">${tagOport}</div>
                                     </div>
                                     <div style="display:flex; gap:3px;">
                                         <button class="btn-edit-mini" onclick="editarAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;" title="Editar ativo">✏️</button>
@@ -2213,15 +2054,15 @@
                                     </div>
                                 </div>
                                 <div class="ativo-meta-linha">
-                                    <div>Cotação: <strong style="color:#fff;">R$ ${c.cotacao.toFixed(2)}</strong><span style="font-size:8px; display:block;">${horaTxt}</span></div>
-                                    <div>${modoSimulacaoTxt}</div>
-                                    <div style="color:#cbd5e1;">${c.motivoCurto}</div>
+                                    <div>${origemTag}: <strong style="color:var(--accent);">R$ ${c.preco.toFixed(2)}</strong>${c.cotacaoHora ? ` · ${c.cotacaoHora}` : ''}</div>
+                                    <div>Qtd: <strong>${c.qtd}</strong> · Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong></div>
+                                    <div style="font-size:8.5px; color:#93c5fd;">${c.motivo}</div>
                                 </div>
                             </div>
-                            ${c.valorAlocado > 0 ? `
+                            ${c.aporteSugerido > 0 ? `
                                 <div class="sugestao-aporte-linha">
-                                    <span>Ideal: <strong style="color:var(--green);">R$ ${c.valorAlocado.toFixed(2)}</strong>${c.cotasCompra > 0 ? ` (${c.cotasCompra}x)` : ''}</span>
-                                    <button onclick="aplicarAporteInteligente(${c.id}, ${c.valorAlocado}, ${c.cotasCompra})" style="background:var(--green); color:#000; border:none; padding:5px 6px; border-radius:7px; font-weight:800; font-size:8.5px; cursor:pointer; width:100%;">+ APLICAR APORTE</button>
+                                    <span>Aporte: <strong style="color:var(--green);">R$ ${c.aporteSugerido.toFixed(2)}</strong>${c.cotasCompradas > 0 ? ` (${c.cotasCompradas}x)` : ''}</span>
+                                    <button onclick="aplicarAporteSugeridoItem(${c.id})" style="background:var(--green); color:#000; border:none; padding:4px 6px; border-radius:7px; font-weight:800; font-size:8.5px; cursor:pointer; width:100%;">+ APLICAR APORTE</button>
                                 </div>
                             ` : ''}
                         </div>
@@ -3017,7 +2858,7 @@
         }
 
         function exportarBackup() {
-            const dados = { config, gastosMensais, carteiraPatrimonio, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+            const dados = { config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
             const a = document.createElement('a');
             a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados));
             a.download = "backup_motoboy_elite.json";
@@ -3036,6 +2877,7 @@
                     if(c.config) config = c.config;
                     if(c.gastosMensais) gastosMensais = c.gastosMensais;
                     if(Array.isArray(c.carteiraPatrimonio)) carteiraPatrimonio = c.carteiraPatrimonio;
+                    if(c.cotacoesCache && typeof c.cotacoesCache === 'object') cotacoesCache = c.cotacoesCache;
                     if(c.db) db = c.db;
                     if(c.cofresGerais) cofresGerais = c.cofresGerais;
                     if(c.contasCadastradas) contasCadastradas = c.contasCadastradas;
@@ -3044,9 +2886,6 @@
             };
             reader.readAsText(file);
         }
-
-        iniciarMonitoramentoPeriodicoPatrimonio();
     </script>
 </body>
 </html>
-```
