@@ -834,14 +834,14 @@
 
             <!-- CADASTRO MANUAL DE ATIVO -->
             <div class="card">
-                <label style="color: var(--green);">➕ CADASTRAR ATIVO MANUALMENTE</label>
+                <label style="color: var(--green);">➕ CADASTRAR ATIVO (QTD OPCIONAL / COTAR AO VIVO)</label>
                 <input type="hidden" id="edit_ativo_id" value="">
                 <input type="hidden" id="ativo_cotacao_hora" value="">
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
                         <label>Classe</label>
-                        <select id="ativo_classe">
+                        <select id="ativo_classe" onchange="onChangeAtivoInputs()">
                             <option value="FII">🏢 FII</option>
                             <option value="Ação">📈 Ação</option>
                             <option value="Fundo">📊 Fundo</option>
@@ -850,28 +850,32 @@
                     </div>
                     <div>
                         <label>Código / Nome</label>
-                        <input type="text" id="ativo_nome" placeholder="Ex: MXRF11, ITSA4">
+                        <input type="text" id="ativo_nome" placeholder="Ex: MXRF11, ITSA4" oninput="onInputAtivoTicker()">
                     </div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end;">
                     <div>
-                        <label>Cotação Atual (R$)</label>
-                        <input type="number" id="ativo_cotacao" step="0.01" placeholder="Ex: 9.85">
+                        <label>Cotação Atual (R$ · Ajustável)</label>
+                        <input type="number" id="ativo_cotacao" step="0.01" placeholder="Ex: 9.85 ou puxa ao vivo" oninput="onInputCotacaoManual()">
                     </div>
                     <div>
-                        <button type="button" class="btn-secondary-pill" style="width:100%; height:41px; margin-bottom:10px;" onclick="buscarCotacaoFormulario()">🌐 Buscar Cotação</button>
+                        <button type="button" id="btn-buscar-cotacao-form" class="btn-secondary-pill" style="width:100%; height:41px; margin-bottom:10px;" onclick="buscarCotacaoFormulario(true)">🌐 Buscar Cotação</button>
                     </div>
+                </div>
+
+                <div id="status-cotacao-form" style="font-size: 9.5px; color: var(--text-muted); margin-top: -4px; margin-bottom: 10px; background: #0d0d0f; border: 1px solid var(--border-color); padding: 7px 9px; border-radius: 10px;">
+                    ⏱️ Cotação ao vivo com fallback manual: digite o ticker ou informe o preço atual diretamente.
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
                         <label>Preço Ref. / Médio (Opc.)</label>
-                        <input type="number" id="ativo_ref" step="0.01" placeholder="Ex: 10.20">
+                        <input type="number" id="ativo_ref" step="0.01" placeholder="Opcional (ex: 10.20)">
                     </div>
                     <div>
-                        <label>Qtd / Cotas Atuais</label>
-                        <input type="number" id="ativo_qtd" step="0.01" placeholder="Ex: 20">
+                        <label>Qtd Atual (Opc. · 0 p/ simular)</label>
+                        <input type="number" id="ativo_qtd" step="0.01" placeholder="0 ou vazio">
                     </div>
                 </div>
 
@@ -1025,6 +1029,9 @@
         const nomesMeses = ["", "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
 
         let contaParaExcluirId = null;
+        let autoTickerDebounce = null;
+        let patrimonioRefreshInterval = null;
+        let atualizandoCotacoesEmAndamento = false;
 
         const CORES_PIZZA = ["#2ecc71", "#3b82f6", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#64748b"];
         const CORES_CLASSE = {
@@ -1230,6 +1237,8 @@
                     }
                     if (data.historicoSaidas) historicoSaidas = data.historicoSaidas;
 
+                    mesclarCacheCotacoesLocal();
+
                     if (!aplicouRascunhoNuvem && data.rascunhoLancamento) {
                         aplicouRascunhoNuvem = true;
                         aplicarDadosRascunhoNosCampos(data.rascunhoLancamento, false);
@@ -1252,6 +1261,7 @@
 
         function salvarNoFirebase() {
             if(dbRef) {
+                salvarCacheCotacoesLocal();
                 const rascunhoAtual = obterEstadoRascunhoAtual();
                 const temRascunho = Object.values(rascunhoAtual).some(v => String(v).trim() !== '');
                 const payload = { config, gastosMensais, carteiraPatrimonio, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
@@ -1452,6 +1462,7 @@
             }
             if(tabId === 'patrimonio') {
                 renderPatrimonio();
+                atualizarTodasCotacoes(false);
             }
             if(tabId === 'config') {
                 atualizarPreviewConfig();
@@ -1459,97 +1470,340 @@
         }
 
         /* =====================================================================
-           ABA PATRIMÔNIO: COTAÇÃO AO VIVO + MOTOR INTELIGENTE + GRÁFICOS PIZZA
+           ABA PATRIMÔNIO: COTAÇÃO EM CASCATA + CACHE + MOTOR + PIZZA
            ===================================================================== */
 
-        // Consulta cotação pública via Brapi (com fallback seguro se o ticker não for da B3 ou falhar)
-        async function consultarCotacaoPublica(ticker) {
-            const limpo = String(ticker || '').trim().toUpperCase();
-            if (!limpo) return null;
+        function getCacheCotacoesKey() {
+            return `cache_cotacoes_patrimonio_${currentUid || 'anon'}`;
+        }
 
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 5500);
-
+        function lerCacheCotacoesLocal() {
             try {
-                const resp = await fetch(`https://brapi.dev/api/quote/${encodeURIComponent(limpo)}`, {
-                    signal: controller.signal
-                });
-                clearTimeout(timeout);
-                if (!resp.ok) return null;
-                const json = await resp.json();
-                const res = json && Array.isArray(json.results) ? json.results[0] : null;
-                const preco = res && typeof res.regularMarketPrice === 'number' && res.regularMarketPrice > 0
-                    ? res.regularMarketPrice
-                    : null;
-                if (!preco) return null;
-                return {
-                    preco: Number(preco.toFixed(2)),
-                    hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-                };
+                const raw = localStorage.getItem(getCacheCotacoesKey());
+                return raw ? JSON.parse(raw) : {};
             } catch (e) {
-                clearTimeout(timeout);
+                return {};
+            }
+        }
+
+        function salvarCacheCotacoesLocal() {
+            try {
+                const cache = lerCacheCotacoesLocal();
+                carteiraPatrimonio.forEach(item => {
+                    if (item && item.nome) {
+                        cache[item.nome.toUpperCase()] = {
+                            preco: parseFloat(item.cotacaoAtual) || 0,
+                            hora: item.atualizadoEm || '',
+                            fonte: item.fonteCotacao || 'Cache/Manual',
+                            ts: item.timestampCotacao || Date.now()
+                        };
+                    }
+                });
+                localStorage.setItem(getCacheCotacoesKey(), JSON.stringify(cache));
+            } catch (e) {}
+        }
+
+        function mesclarCacheCotacoesLocal() {
+            const cache = lerCacheCotacoesLocal();
+            let alterou = false;
+            carteiraPatrimonio.forEach(item => {
+                const key = String(item.nome || '').trim().toUpperCase();
+                const cached = cache[key];
+                if (cached && cached.preco > 0 && (!item.cotacaoAtual || item.cotacaoAtual <= 0)) {
+                    item.cotacaoAtual = Number(parseFloat(cached.preco).toFixed(2));
+                    item.atualizadoEm = cached.hora || item.atualizadoEm || '';
+                    item.fonteCotacao = cached.fonte || 'Cache local';
+                    item.timestampCotacao = cached.ts || item.timestampCotacao || 0;
+                    alterou = true;
+                }
+            });
+            if (alterou) salvarCacheCotacoesLocal();
+        }
+
+        function setStatusCotacaoForm(texto, cor = 'var(--text-muted)') {
+            const el = document.getElementById('status-cotacao-form');
+            if (el) {
+                el.style.color = cor;
+                el.innerHTML = texto;
+            }
+        }
+
+        function onChangeAtivoInputs() {
+            const classe = document.getElementById('ativo_classe')?.value;
+            const cotInput = document.getElementById('ativo_cotacao');
+            if (classe === 'Renda Fixa' && cotInput && (!cotInput.value || parseFloat(cotInput.value) <= 0)) {
+                cotInput.value = '1.00';
+                setStatusCotacaoForm('🛡️ Renda Fixa: cotação base R$ 1,00 (ajuste livre se quiser).', 'var(--accent)');
+            }
+        }
+
+        function onInputCotacaoManual() {
+            const val = parseFloat(document.getElementById('ativo_cotacao')?.value);
+            if (!isNaN(val) && val > 0) {
+                const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('ativo_cotacao_hora').value = hora;
+                setStatusCotacaoForm(`✏️ Valor ajustado manualmente: <strong>R$ ${val.toFixed(2)}</strong> (${hora} · sem travas).`, 'var(--green)');
+            }
+        }
+
+        function onInputAtivoTicker() {
+            const ticker = document.getElementById('ativo_nome')?.value.trim().toUpperCase() || '';
+            const classe = document.getElementById('ativo_classe')?.value || 'FII';
+            if (classe === 'Renda Fixa' || ticker.length < 4) return;
+
+            clearTimeout(autoTickerDebounce);
+            autoTickerDebounce = setTimeout(() => {
+                buscarCotacaoFormulario(false);
+            }, 650);
+        }
+
+        function formatarIdadeLeitura(ts) {
+            if (!ts) return 'leitura manual/cache';
+            const diffSeg = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+            if (diffSeg < 15) return 'ao vivo agora';
+            if (diffSeg < 60) return `há ${diffSeg}s (possível lag)`;
+            const min = Math.floor(diffSeg / 60);
+            if (min < 60) return `há ${min}min (com delay)`;
+            const h = Math.floor(min / 60);
+            return `há ${h}h (cache/delay)`;
+        }
+
+        async function fetchComTimeout(url, timeoutMs = 3800) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const resp = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+                clearTimeout(timer);
+                if (!resp.ok) return null;
+                return await resp.json();
+            } catch (e) {
+                clearTimeout(timer);
                 return null;
             }
         }
 
-        async function buscarCotacaoFormulario() {
-            const nome = document.getElementById('ativo_nome')?.value.trim().toUpperCase();
-            if (!nome) {
-                alert('Digite o código/ticker do ativo (ex.: MXRF11 ou ITSA4) antes de buscar.');
-                return;
+        // Busca cotação atual em cascata (Brapi -> Yahoo Finance B3 -> Cache local) sem travar a UI
+        async function consultarCotacaoEmCascata(ticker, classe = 'FII') {
+            const limpo = String(ticker || '').trim().toUpperCase();
+            if (!limpo) return null;
+
+            const horaAgora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const agoraTs = Date.now();
+
+            // 1) Tentativa primária: Brapi
+            const dataBrapi = await fetchComTimeout(`https://brapi.dev/api/quote/${encodeURIComponent(limpo)}`, 3600);
+            const resBrapi = dataBrapi && Array.isArray(dataBrapi.results) ? dataBrapi.results[0] : null;
+            if (resBrapi && typeof resBrapi.regularMarketPrice === 'number' && resBrapi.regularMarketPrice > 0) {
+                return {
+                    preco: Number(resBrapi.regularMarketPrice.toFixed(2)),
+                    hora: horaAgora,
+                    timestamp: agoraTs,
+                    fonte: 'Brapi',
+                    comDelay: true,
+                    emCache: false
+                };
             }
-            const info = await consultarCotacaoPublica(nome);
-            if (info) {
-                document.getElementById('ativo_cotacao').value = info.preco.toFixed(2);
-                document.getElementById('ativo_cotacao_hora').value = info.hora;
-                alert(`Cotação de ${nome}: R$ ${info.preco.toFixed(2)} (${info.hora})`);
-            } else {
-                alert('Não foi possível buscar automaticamente agora. Digite ou ajuste a cotação manualmente.');
+
+            // 2) Tentativa secundária: Yahoo Finance (.SA para ativos da B3)
+            const simboloYahoo = limpo.endsWith('.SA') ? limpo : `${limpo}.SA`;
+            const dataYahoo = await fetchComTimeout(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simboloYahoo)}?interval=1m&range=1d`, 3800);
+            const metaYahoo = dataYahoo && dataYahoo.chart && Array.isArray(dataYahoo.chart.result) && dataYahoo.chart.result[0]
+                ? dataYahoo.chart.result[0].meta
+                : null;
+            if (metaYahoo && typeof metaYahoo.regularMarketPrice === 'number' && metaYahoo.regularMarketPrice > 0) {
+                return {
+                    preco: Number(metaYahoo.regularMarketPrice.toFixed(2)),
+                    hora: horaAgora,
+                    timestamp: agoraTs,
+                    fonte: 'Yahoo',
+                    comDelay: true,
+                    emCache: false
+                };
             }
+
+            // 3) Fallback em cache local caso rede/API tenha lag ou bloqueio temporário
+            const cache = lerCacheCotacoesLocal();
+            if (cache[limpo] && parseFloat(cache[limpo].preco) > 0) {
+                return {
+                    preco: Number(parseFloat(cache[limpo].preco).toFixed(2)),
+                    hora: cache[limpo].hora || horaAgora,
+                    timestamp: cache[limpo].ts || 0,
+                    fonte: 'Cache',
+                    comDelay: true,
+                    emCache: true
+                };
+            }
+
+            if (classe === 'Renda Fixa') {
+                return {
+                    preco: 1.00,
+                    hora: horaAgora,
+                    timestamp: agoraTs,
+                    fonte: 'Base RF',
+                    comDelay: false,
+                    emCache: false
+                };
+            }
+
+            return null;
         }
 
-        async function atualizarTodasCotacoes() {
-            if (!carteiraPatrimonio.length) {
-                alert('Cadastre pelo menos um ativo para atualizar as cotações.');
+        async function buscarCotacaoFormulario(exibirAvisoManual = true) {
+            const nome = document.getElementById('ativo_nome')?.value.trim().toUpperCase();
+            const classe = document.getElementById('ativo_classe')?.value || 'FII';
+            if (!nome) {
+                if (exibirAvisoManual) alert('Digite o código/ticker do ativo (ex.: MXRF11 ou ITSA4) antes de buscar.');
                 return;
             }
-            let atualizados = 0;
-            for (const item of carteiraPatrimonio) {
-                if (item.classe === 'Renda Fixa') continue;
-                const info = await consultarCotacaoPublica(item.nome);
-                if (info) {
-                    item.cotacaoAtual = info.preco;
-                    item.atualizadoEm = info.hora;
-                    atualizados++;
+
+            const btn = document.getElementById('btn-buscar-cotacao-form');
+            if (btn) btn.innerText = "⏳ Buscando...";
+            setStatusCotacaoForm(`🔄 Consultando cotação de <strong>${nome}</strong> em cascata (timeout curto)...`, 'var(--accent)');
+
+            const info = await consultarCotacaoEmCascata(nome, classe);
+
+            if (btn) btn.innerText = "🌐 Buscar Cotação";
+
+            if (info && info.preco > 0) {
+                const cotInput = document.getElementById('ativo_cotacao');
+                if (cotInput) cotInput.value = info.preco.toFixed(2);
+                document.getElementById('ativo_cotacao_hora').value = info.hora;
+
+                // Atualiza cache local imediatamente
+                const cache = lerCacheCotacoesLocal();
+                cache[nome] = {
+                    preco: info.preco,
+                    hora: info.hora,
+                    fonte: info.fonte,
+                    ts: info.timestamp || Date.now()
+                };
+                localStorage.setItem(getCacheCotacoesKey(), JSON.stringify(cache));
+
+                const avisoModo = info.emCache
+                    ? `⚠️ Sem resposta nova agora; carregado último valor em cache (<strong>R$ ${info.preco.toFixed(2)}</strong> · ${info.hora}). Ajuste manualmente se quiser.`
+                    : `✅ Cotação obtida (${info.fonte}): <strong>R$ ${info.preco.toFixed(2)}</strong> às <strong>${info.hora}</strong> (sujeito a lag de mercado/API; editável à mão).`;
+                setStatusCotacaoForm(avisoModo, info.emCache ? 'var(--accent)' : 'var(--green)');
+            } else {
+                const atualInput = parseFloat(document.getElementById('ativo_cotacao')?.value);
+                if (!isNaN(atualInput) && atualInput > 0) {
+                    setStatusCotacaoForm(`⚠️ Sem resposta externa no momento; mantido <strong>R$ ${atualInput.toFixed(2)}</strong>. Você pode salvar ou ajustar manualmente.`, 'var(--accent)');
+                } else {
+                    setStatusCotacaoForm(`⚠️ Cotação externa indisponível/lenta agora para <strong>${nome}</strong>. Digite o valor atual no campo e salve normalmente.`, 'var(--red)');
+                }
+                if (exibirAvisoManual) {
+                    alert('Consulta externa sem retorno imediato. Você pode digitar a cotação atual manualmente e salvar sem travar.');
                 }
             }
-            if (atualizados > 0) {
-                salvarNoFirebase();
+        }
+
+        async function atualizarTodasCotacoes(mostrarFeedback = true) {
+            if (atualizandoCotacoesEmAndamento) return;
+            const elegiveis = carteiraPatrimonio.filter(item => item && item.classe !== 'Renda Fixa' && String(item.nome || '').trim() !== '');
+            if (!elegiveis.length) {
+                if (mostrarFeedback) alert('Cadastre pelo menos um ativo de renda variável/fundo para atualizar as cotações.');
+                return;
+            }
+
+            atualizandoCotacoesEmAndamento = true;
+            let atualizados = 0;
+
+            try {
+                for (const item of elegiveis) {
+                    const info = await consultarCotacaoEmCascata(item.nome, item.classe);
+                    if (info && info.preco > 0 && !info.emCache) {
+                        item.cotacaoAtual = info.preco;
+                        item.atualizadoEm = info.hora;
+                        item.timestampCotacao = info.timestamp;
+                        item.fonteCotacao = info.fonte;
+                        atualizados++;
+                    } else if (info && info.emCache && (!item.cotacaoAtual || item.cotacaoAtual <= 0)) {
+                        item.cotacaoAtual = info.preco;
+                        item.atualizadoEm = info.hora;
+                        item.timestampCotacao = info.timestamp;
+                        item.fonteCotacao = info.fonte;
+                    }
+                }
+
+                salvarCacheCotacoesLocal();
+                if (atualizados > 0) {
+                    salvarNoFirebase();
+                }
                 renderPatrimonio();
-                alert(`${atualizados} cotação(ões) atualizada(s)!`);
-            } else {
-                alert('Sem retorno automático no momento; valores manuais preservados.');
+
+                if (mostrarFeedback) {
+                    if (atualizados > 0) {
+                        alert(`${atualizados} cotação(ões) atualizada(s) com sucesso!`);
+                    } else {
+                        alert('Nenhuma nova leitura externa retornou agora; últimos valores/cache mantidos sem travar.');
+                    }
+                }
+            } finally {
+                atualizandoCotacoesEmAndamento = false;
             }
         }
 
-        function salvarAtivoPatrimonio() {
+        function iniciarMonitoramentoPeriodicoPatrimonio() {
+            if (patrimonioRefreshInterval) clearInterval(patrimonioRefreshInterval);
+            // Atualização periódica controlada a cada 45s quando a aba Patrimônio está visível
+            patrimonioRefreshInterval = setInterval(() => {
+                const abaPatrimonio = document.getElementById('patrimonio');
+                const appVisivel = document.getElementById('app-main')?.style.display !== 'none';
+                if (appVisivel && abaPatrimonio && abaPatrimonio.classList.contains('active') && document.visibilityState === 'visible') {
+                    atualizarTodasCotacoes(false);
+                }
+            }, 45000);
+        }
+
+        async function salvarAtivoPatrimonio() {
             const editId = document.getElementById('edit_ativo_id').value;
             const classe = document.getElementById('ativo_classe').value;
             const nome = document.getElementById('ativo_nome').value.trim().toUpperCase();
-            const cotacaoInput = parseFloat(document.getElementById('ativo_cotacao').value);
+            let cotacaoInput = parseFloat(document.getElementById('ativo_cotacao').value);
             const refInput = parseFloat(document.getElementById('ativo_ref').value);
             const qtdInput = parseFloat(document.getElementById('ativo_qtd').value);
             const oportunidade = document.getElementById('ativo_oportunidade').value || 'normal';
-            const horaCotacao = document.getElementById('ativo_cotacao_hora').value || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            let horaCotacao = document.getElementById('ativo_cotacao_hora').value || '';
+            let timestampCot = Date.now();
+            let fonteCot = 'Manual';
 
-            const cotacaoAtual = !isNaN(cotacaoInput) && cotacaoInput > 0 ? Number(cotacaoInput.toFixed(2)) : (classe === 'Renda Fixa' ? 1 : 0);
-            const qtdAtual = !isNaN(qtdInput) && qtdInput >= 0 ? qtdInput : 0;
-            const precoRef = !isNaN(refInput) && refInput > 0 ? Number(refInput.toFixed(2)) : cotacaoAtual;
-
-            if (!nome || cotacaoAtual <= 0) {
-                alert('Informe o código/nome do ativo e uma cotação atual válida maior que zero.');
+            if (!nome) {
+                alert('Informe o código/nome do ativo (ex.: MXRF11 ou ITSA4).');
                 return;
             }
+
+            // Se não digitou cotação ou pediu cadastro rápido, tenta puxar antes de salvar sem travar
+            if (isNaN(cotacaoInput) || cotacaoInput <= 0) {
+                const autoInfo = await consultarCotacaoEmCascata(nome, classe);
+                if (autoInfo && autoInfo.preco > 0) {
+                    cotacaoInput = autoInfo.preco;
+                    horaCotacao = autoInfo.hora;
+                    timestampCot = autoInfo.timestamp || Date.now();
+                    fonteCot = autoInfo.fonte || 'Cascata';
+                } else if (classe === 'Renda Fixa') {
+                    cotacaoInput = 1.00;
+                    horaCotacao = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    fonteCot = 'Base RF';
+                }
+            } else {
+                if (!horaCotacao) {
+                    horaCotacao = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                }
+                const cache = lerCacheCotacoesLocal();
+                if (cache[nome] && Number(cache[nome].preco) === Number(cotacaoInput.toFixed(2))) {
+                    fonteCot = cache[nome].fonte || 'Cascata';
+                    timestampCot = cache[nome].ts || Date.now();
+                }
+            }
+
+            if (isNaN(cotacaoInput) || cotacaoInput <= 0) {
+                alert('Não foi possível obter cotação automática agora. Digite o valor atual no campo de Cotação Atual e salve.');
+                return;
+            }
+
+            const cotacaoAtual = Number(cotacaoInput.toFixed(2));
+            // Quantidade opcional: vazio ou 0 vira 0 (modo acompanhar / simular aporte)
+            const qtdAtual = (!isNaN(qtdInput) && qtdInput > 0) ? Number(qtdInput.toFixed(4)) : 0;
+            const precoRef = (!isNaN(refInput) && refInput > 0) ? Number(refInput.toFixed(2)) : cotacaoAtual;
 
             if (editId) {
                 const item = carteiraPatrimonio.find(x => String(x.id) === String(editId));
@@ -1561,6 +1815,8 @@
                     item.qtdAtual = qtdAtual;
                     item.oportunidade = oportunidade;
                     item.atualizadoEm = horaCotacao;
+                    item.timestampCotacao = timestampCot;
+                    item.fonteCotacao = fonteCot;
                 }
                 alert('Ativo atualizado!');
             } else {
@@ -1572,9 +1828,11 @@
                     precoRef,
                     qtdAtual,
                     oportunidade,
-                    atualizadoEm: horaCotacao
+                    atualizadoEm: horaCotacao,
+                    timestampCotacao: timestampCot,
+                    fonteCotacao: fonteCot
                 });
-                alert('Ativo adicionado à carteira!');
+                alert(qtdAtual === 0 ? 'Ativo cadastrado em modo acompanhar/simular (Qtd 0)!' : 'Ativo adicionado à carteira!');
             }
 
             cancelarEdicaoAtivo();
@@ -1591,9 +1849,12 @@
             document.getElementById('ativo_nome').value = item.nome || '';
             document.getElementById('ativo_cotacao').value = item.cotacaoAtual || '';
             document.getElementById('ativo_ref').value = item.precoRef || '';
-            document.getElementById('ativo_qtd').value = item.qtdAtual || 0;
+            document.getElementById('ativo_qtd').value = (item.qtdAtual && item.qtdAtual > 0) ? item.qtdAtual : '';
             document.getElementById('ativo_oportunidade').value = item.oportunidade || 'normal';
             document.getElementById('ativo_cotacao_hora').value = item.atualizadoEm || '';
+
+            const idadeTxt = formatarIdadeLeitura(item.timestampCotacao);
+            setStatusCotacaoForm(`✏️ Editando <strong>${item.nome}</strong> · Última cotação: <strong>R$ ${parseFloat(item.cotacaoAtual || 0).toFixed(2)}</strong> (${item.atualizadoEm || '--:--'} · ${idadeTxt}).`, 'var(--blue)');
 
             document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Alterações do Ativo";
             document.getElementById('btn-cancelar-ativo').style.display = 'block';
@@ -1610,6 +1871,7 @@
             document.getElementById('ativo_oportunidade').value = 'normal';
             document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Ativo na Carteira";
             document.getElementById('btn-cancelar-ativo').style.display = 'none';
+            setStatusCotacaoForm('⏱️ Cotação ao vivo com fallback manual: digite o ticker ou informe o preço atual diretamente.', 'var(--text-muted)');
         }
 
         function removerAtivoPatrimonio(id) {
@@ -1934,7 +2196,9 @@
             if (elLista) {
                 elLista.innerHTML = resultado.itens.map((c, idx) => {
                     const corBadge = CORES_CLASSE[c.classe] || '#2ecc71';
-                    const horaTxt = c.atualizadoEm ? ` · ${c.atualizadoEm}` : '';
+                    const idadeTxt = formatarIdadeLeitura(c.timestampCotacao);
+                    const horaTxt = c.atualizadoEm ? ` · ${c.atualizadoEm} (${idadeTxt})` : ` · ${idadeTxt}`;
+                    const modoSimulacaoTxt = c.qtdAtual === 0 ? `<span style="color:var(--accent); font-weight:700;">Simulação / Acompanhar (Qtd 0)</span>` : `Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong> (${c.qtdAtual})`;
                     return `
                         <div class="ativo-card-item">
                             <div>
@@ -1949,8 +2213,8 @@
                                     </div>
                                 </div>
                                 <div class="ativo-meta-linha">
-                                    <div>Cotação: <strong style="color:#fff;">R$ ${c.cotacao.toFixed(2)}</strong><span style="font-size:8px;">${horaTxt}</span></div>
-                                    <div>Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong> (${c.qtdAtual})</div>
+                                    <div>Cotação: <strong style="color:#fff;">R$ ${c.cotacao.toFixed(2)}</strong><span style="font-size:8px; display:block;">${horaTxt}</span></div>
+                                    <div>${modoSimulacaoTxt}</div>
                                     <div style="color:#cbd5e1;">${c.motivoCurto}</div>
                                 </div>
                             </div>
@@ -2780,6 +3044,8 @@
             };
             reader.readAsText(file);
         }
+
+        iniciarMonitoramentoPeriodicoPatrimonio();
     </script>
 </body>
 </html>
