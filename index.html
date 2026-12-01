@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -59,6 +60,7 @@
             --text-muted: #a1a1aa;
             --accent: #f59e0b; 
             --red: #ef4444; 
+            --purple: #a855f7;
             --safe-bottom: env(safe-area-inset-bottom, 0px);
             --safe-top: env(safe-area-inset-top, 0px);
         }
@@ -186,6 +188,13 @@
             transition: 0.18s; box-shadow: 0 4px 20px var(--green-glow);
         }
         .btn-add:active { transform: scale(0.98); filter: brightness(0.95); }
+
+        .btn-secondary-pill {
+            background: rgba(59, 130, 246, 0.14); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);
+            padding: 8px 10px; border-radius: 10px; font-size: 10px; font-weight: 800; text-transform: uppercase;
+            cursor: pointer; transition: 0.18s; white-space: nowrap;
+        }
+        .btn-secondary-pill:active { transform: scale(0.97); background: var(--blue); color: #fff; }
 
         .btn-whatsapp { width: 100%; padding: 11px; background: #10b981; border: none; color: #000; font-weight: 800; border-radius: 12px; cursor: pointer; font-size: 11px; text-transform: uppercase; margin-top: 8px; }
         .btn-whatsapp:active { transform: scale(0.98); }
@@ -328,6 +337,9 @@
         .btn-del { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.3); width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-weight: bold; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
         .btn-del:hover { background: var(--red); color: #fff; }
 
+        .btn-edit-mini { background: rgba(59, 130, 246, 0.18); color: var(--blue); border: 1px solid rgba(59, 130, 246, 0.45); width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-weight: bold; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; }
+        .btn-edit-mini:hover { background: var(--blue); color: #fff; }
+
         .total-box { background: #0d0d0f; border: 1px dashed rgba(46, 204, 113, 0.3); padding: 12px; border-radius: 12px; margin-top: 12px; font-size: 11px; text-align: center; color: var(--text-muted); }
         .total-box strong { font-size: 14px; color: var(--green); display: block; margin-top: 4px; font-weight: 800; }
 
@@ -354,12 +366,33 @@
         }
         .ativo-meta-linha {
             display: flex; flex-direction: column; gap: 2px;
-            margin-top: 4px; font-size: 9.5px; color: var(--text-muted);
+            margin-top: 4px; font-size: 9px; color: var(--text-muted);
         }
         .sugestao-aporte-linha {
             margin-top: 4px; padding: 7px 8px; border-radius: 10px;
             background: rgba(46, 204, 113, 0.08); border: 1px solid rgba(46, 204, 113, 0.28);
             font-size: 9.5px; color: #dcfce7; display: flex; flex-direction: column; gap: 5px;
+        }
+
+        .pizza-box {
+            background: #0d0d0f; border: 1px solid var(--border-color); border-radius: 14px;
+            padding: 12px; margin-top: 10px;
+        }
+        .pizza-layout {
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .pizza-legenda-grid {
+            width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+        }
+        .pizza-legenda-item {
+            background: #121215; border: 1px solid var(--border-color); border-radius: 10px;
+            padding: 7px 8px; font-size: 9.5px; display: flex; align-items: center; gap: 6px; min-width: 0;
+        }
+        .pizza-cor-dot {
+            width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+        }
+        .pizza-legenda-txt {
+            min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
 
         #sync-status {
@@ -471,6 +504,11 @@
         <!-- ABA DIÁRIO -->
         <div id="diario" class="container active">
             <div class="card">
+                <div id="banner-editando-lancamento" style="display:none; background:rgba(59,130,246,0.14); border:1px solid var(--blue); color:#dbeafe; padding:8px 10px; border-radius:12px; margin-bottom:10px; font-size:10px; font-weight:700;">
+                    ✏️ Editando lançamento existente (você pode alterar valores ou cancelar).
+                </div>
+                <input type="hidden" id="edit_lancamento_id" value="">
+
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div><label>Bruto 99 (R$)</label><input type="number" id="bruto_99" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
                     <div><label>Saldo Carteira 99 Hoje</label><input type="number" id="carteira_99_hoje" step="0.01" placeholder="Ex: 22.50" oninput="salvarRascunhoLancamento()"></div>
@@ -489,7 +527,8 @@
                 <label>Avaliação Automática</label>
                 <input type="text" id="obs" placeholder="Aguardando dados..." readonly style="color: var(--accent); background: #070707; font-weight: 800;">
                 
-                <button class="btn-add" onclick="registrar()">REGISTRAR LANÇAMENTO</button>
+                <button class="btn-add" id="btn-registrar-lancamento" onclick="registrar()">REGISTRAR LANÇAMENTO</button>
+                <button id="btn-cancelar-lancamento" onclick="cancelarEdicaoLancamento()" style="display:none; width:100%; background:#18181b; color:#fff; border:1px solid var(--border-color); padding:10px; border-radius:12px; cursor:pointer; font-weight:700; font-size:11px; margin-top:8px;">CANCELAR EDIÇÃO DO LANÇAMENTO</button>
                 <button class="btn-whatsapp" onclick="enviarRelatorioWhatsApp()">💬 Enviar Relatório no WhatsApp</button>
 
                 <div class="metric-box" style="margin-top: 12px;">
@@ -567,10 +606,10 @@
             <div class="historico-card">
                 <div class="historico-titulo">
                     <span>📋 Histórico de Lançamentos</span>
-                    <span style="font-size: 8px; color: var(--text-muted);">Toque no X para desfazer</span>
+                    <span style="font-size: 8px; color: var(--text-muted);">Toque no ✏️ p/ editar ou ✕ p/ apagar</span>
                 </div>
                 <table id="tabela">
-                    <thead><tr><th>Data</th><th>Bruto</th><th>R$/Km</th><th>Avaliação</th><th>X</th></tr></thead>
+                    <thead><tr><th>Data</th><th>Bruto</th><th>R$/Km</th><th>Avaliação</th><th>Ações</th></tr></thead>
                     <tbody></tbody>
                 </table>
             </div>
@@ -729,32 +768,19 @@
             </div>
         </div>
 
-        <!-- ABA PATRIMÔNIO / CARTEIRA -->
+        <!-- ABA PATRIMÔNIO / CARTEIRA INTELIGENTE -->
         <div id="patrimonio" class="container">
             <div class="card">
-                <label style="color: var(--accent);">🧠 DISTRIBUIÇÃO INTELIGENTE DO LUCRO</label>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                    <label style="color: var(--accent); margin:0;">🧠 APORTE INTELIGENTE AUTOMÁTICO</label>
+                    <button class="btn-secondary-pill" onclick="atualizarTodasCotacoes()">🔄 Atualizar Cotações</button>
+                </div>
                 <span style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 10px;">
-                    Digite quanto sobrou de lucro. No modo inteligente, o sistema escolhe sozinho uma fatia ideal para investir sem engolir todo o lucro.
+                    Digite apenas o valor disponível para investir. Sem porcentagem fixa ou meta travada: o sistema avalia cotação atual vs. referência/oportunidade, equilíbrio entre classes e unidades inteiras.
                 </span>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div>
-                        <label>Lucro que Sobrou (R$)</label>
-                        <input type="number" id="pat_lucro_digitado" step="0.01" placeholder="Ex: 1000" oninput="renderPatrimonio()">
-                    </div>
-                    <div>
-                        <label>Modo de Cálculo</label>
-                        <select id="pat_modo_calculo" onchange="alternarModoPatrimonio()">
-                            <option value="inteligente" selected>🤖 Inteligente (Automático)</option>
-                            <option value="manual">% Manual Escolhido</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="bloco-pct-manual-pat" style="display: none;">
-                    <label>% do Lucro p/ Investir</label>
-                    <input type="number" id="pat_pct_aporte" step="1" min="0" max="100" value="35" oninput="renderPatrimonio()">
-                </div>
+                <label>Valor Disponível p/ Investir Agora (R$)</label>
+                <input type="number" id="pat_valor_aporte_input" step="0.01" placeholder="Ex: 500 ou 1000" oninput="renderPatrimonio()">
 
                 <div class="stats-mini-grid" style="grid-template-columns: 1fr 1fr 1fr;">
                     <div class="stat-mini-card">
@@ -762,23 +788,55 @@
                         <strong id="pat-total-carteira" style="color:var(--green);">R$ 0,00</strong>
                     </div>
                     <div class="stat-mini-card">
-                        <span>Fatia p/ Aporte</span>
-                        <strong id="pat-valor-aporte" style="color:var(--accent);">R$ 0,00</strong>
+                        <span>Alocado Agora</span>
+                        <strong id="pat-alocado-agora" style="color:var(--accent);">R$ 0,00</strong>
                     </div>
                     <div class="stat-mini-card">
-                        <span>Lucro Livre</span>
-                        <strong id="pat-lucro-livre" style="color:var(--blue);">R$ 0,00</strong>
+                        <span>Sobra / Troco</span>
+                        <strong id="pat-sobra-troco" style="color:var(--blue);">R$ 0,00</strong>
                     </div>
                 </div>
 
-                <div id="pat-resumo-oportunidade" class="ai-card" style="margin-bottom: 0;">
-                    Digite um valor de lucro (ex.: 1000) para ver a sugestão inteligente.
+                <div id="pat-resumo-inteligente" class="ai-card" style="margin-bottom: 0;">
+                    Digite um valor (ex.: 500) para o motor inteligente calcular a distribuição ideal.
                 </div>
             </div>
 
+            <!-- GRÁFICOS DE PIZZA ATUALIZADOS AO VIVO -->
             <div class="card">
-                <label style="color: var(--green);">➕ CADASTRAR ATIVO (FII, AÇÃO, FUNDO, RENDA FIXA)</label>
+                <label style="color: var(--accent); margin-bottom: 4px;">🍕 VISÃO EM PIZZA (CARTEIRA & CLASSES)</label>
+                <span style="font-size: 10px; color: var(--text-muted); display: block;">
+                    Atualiza automaticamente ao cadastrar, editar, apagar ou aplicar um aporte.
+                </span>
+
+                <div class="pizza-box">
+                    <div class="bloco-header">
+                        <span class="bloco-titulo" style="color: var(--green);">📊 DISTRIBUIÇÃO POR ATIVO (APÓS APORTE)</span>
+                        <span class="badge-obs badge-excelente" id="pizza-badge-ativos">AO VIVO</span>
+                    </div>
+                    <div class="pizza-layout">
+                        <svg id="svg-pizza-ativos" width="168" height="168" viewBox="0 0 168 168"></svg>
+                        <div class="pizza-legenda-grid" id="legenda-pizza-ativos"></div>
+                    </div>
+                </div>
+
+                <div class="pizza-box">
+                    <div class="bloco-header">
+                        <span class="bloco-titulo" style="color: var(--blue);">🧩 DIVISÃO POR CLASSE (FII · AÇÃO · FUNDO · RF)</span>
+                        <span class="badge-obs" style="background:rgba(59,130,246,0.15); color:var(--blue); border:1px solid rgba(59,130,246,0.35);">CLASSES</span>
+                    </div>
+                    <div class="pizza-layout">
+                        <svg id="svg-pizza-classes" width="168" height="168" viewBox="0 0 168 168"></svg>
+                        <div class="pizza-legenda-grid" id="legenda-pizza-classes"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CADASTRO MANUAL DE ATIVO -->
+            <div class="card">
+                <label style="color: var(--green);">➕ CADASTRAR ATIVO MANUALMENTE</label>
                 <input type="hidden" id="edit_ativo_id" value="">
+                <input type="hidden" id="ativo_cotacao_hora" value="">
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
@@ -792,37 +850,44 @@
                     </div>
                     <div>
                         <label>Código / Nome</label>
-                        <input type="text" id="ativo_nome" placeholder="Ex: GARE11, CDB">
+                        <input type="text" id="ativo_nome" placeholder="Ex: MXRF11, ITSA4">
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end;">
                     <div>
-                        <label>Qtd / Cotas</label>
-                        <input type="number" id="ativo_qtd" step="0.01" placeholder="Ex: 10">
+                        <label>Cotação Atual (R$)</label>
+                        <input type="number" id="ativo_cotacao" step="0.01" placeholder="Ex: 9.85">
                     </div>
                     <div>
-                        <label>Valor Total (R$)</label>
-                        <input type="number" id="ativo_valor" step="0.01" placeholder="0,00">
-                    </div>
-                    <div>
-                        <label>Alvo (%)</label>
-                        <input type="number" id="ativo_alvo" step="0.1" placeholder="Ex: 25">
+                        <button type="button" class="btn-secondary-pill" style="width:100%; height:41px; margin-bottom:10px;" onclick="buscarCotacaoFormulario()">🌐 Buscar Cotação</button>
                     </div>
                 </div>
 
-                <label>Prioridade / Oportunidade</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                        <label>Preço Ref. / Médio (Opc.)</label>
+                        <input type="number" id="ativo_ref" step="0.01" placeholder="Ex: 10.20">
+                    </div>
+                    <div>
+                        <label>Qtd / Cotas Atuais</label>
+                        <input type="number" id="ativo_qtd" step="0.01" placeholder="Ex: 20">
+                    </div>
+                </div>
+
+                <label>Sinal de Oportunidade / Prioridade</label>
                 <select id="ativo_oportunidade">
-                    <option value="normal">⚖️ Normal (Equilíbrio por % alvo)</option>
-                    <option value="alta">🔥 Oportunidade / Prioridade</option>
+                    <option value="normal">⚖️ Normal (Equilíbrio + Preço Ref.)</option>
+                    <option value="alta">🔥 Oportunidade / Foco Extra</option>
                 </select>
 
-                <button class="btn-add" id="btn-salvar-ativo" onclick="salvarAtivoPatrimonio()">💾 Salvar na Carteira</button>
+                <button class="btn-add" id="btn-salvar-ativo" onclick="salvarAtivoPatrimonio()">💾 Salvar Ativo na Carteira</button>
                 <button id="btn-cancelar-ativo" onclick="cancelarEdicaoAtivo()" style="display:none; width:100%; background:#18181b; color:#fff; border:1px solid var(--border-color); padding:10px; border-radius:12px; cursor:pointer; font-weight:700; font-size:11px; margin-top:8px;">CANCELAR EDIÇÃO</button>
             </div>
 
+            <!-- GRADE DE 2 COLUNAS DOS ATIVOS -->
             <div class="card">
-                <label style="color: var(--accent);">📋 MINHA CARTEIRA (2 COLUNAS)</label>
+                <label style="color: var(--accent);">📋 ATIVOS CADASTRADOS (2 COLUNAS)</label>
                 <div class="patrimonio-grid-2col" id="lista-ativos-patrimonio">
                     <span style="font-size:11px; color:var(--text-muted); grid-column: 1 / -1;">Nenhum ativo cadastrado ainda.</span>
                 </div>
@@ -960,6 +1025,14 @@
         const nomesMeses = ["", "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
 
         let contaParaExcluirId = null;
+
+        const CORES_PIZZA = ["#2ecc71", "#3b82f6", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#64748b"];
+        const CORES_CLASSE = {
+            "FII": "#2ecc71",
+            "Ação": "#3b82f6",
+            "Fundo": "#a855f7",
+            "Renda Fixa": "#f59e0b"
+        };
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
@@ -1385,48 +1458,121 @@
             }
         }
 
-        /* FUNÇÕES DA ABA PATRIMÔNIO */
-        function alternarModoPatrimonio() {
-            const modo = document.getElementById('pat_modo_calculo')?.value || 'inteligente';
-            const blocoManual = document.getElementById('bloco-pct-manual-pat');
-            if (blocoManual) blocoManual.style.display = modo === 'manual' ? 'block' : 'none';
-            renderPatrimonio();
+        /* =====================================================================
+           ABA PATRIMÔNIO: COTAÇÃO AO VIVO + MOTOR INTELIGENTE + GRÁFICOS PIZZA
+           ===================================================================== */
+
+        // Consulta cotação pública via Brapi (com fallback seguro se o ticker não for da B3 ou falhar)
+        async function consultarCotacaoPublica(ticker) {
+            const limpo = String(ticker || '').trim().toUpperCase();
+            if (!limpo) return null;
+
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 5500);
+
+            try {
+                const resp = await fetch(`https://brapi.dev/api/quote/${encodeURIComponent(limpo)}`, {
+                    signal: controller.signal
+                });
+                clearTimeout(timeout);
+                if (!resp.ok) return null;
+                const json = await resp.json();
+                const res = json && Array.isArray(json.results) ? json.results[0] : null;
+                const preco = res && typeof res.regularMarketPrice === 'number' && res.regularMarketPrice > 0
+                    ? res.regularMarketPrice
+                    : null;
+                if (!preco) return null;
+                return {
+                    preco: Number(preco.toFixed(2)),
+                    hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+                };
+            } catch (e) {
+                clearTimeout(timeout);
+                return null;
+            }
+        }
+
+        async function buscarCotacaoFormulario() {
+            const nome = document.getElementById('ativo_nome')?.value.trim().toUpperCase();
+            if (!nome) {
+                alert('Digite o código/ticker do ativo (ex.: MXRF11 ou ITSA4) antes de buscar.');
+                return;
+            }
+            const info = await consultarCotacaoPublica(nome);
+            if (info) {
+                document.getElementById('ativo_cotacao').value = info.preco.toFixed(2);
+                document.getElementById('ativo_cotacao_hora').value = info.hora;
+                alert(`Cotação de ${nome}: R$ ${info.preco.toFixed(2)} (${info.hora})`);
+            } else {
+                alert('Não foi possível buscar automaticamente agora. Digite ou ajuste a cotação manualmente.');
+            }
+        }
+
+        async function atualizarTodasCotacoes() {
+            if (!carteiraPatrimonio.length) {
+                alert('Cadastre pelo menos um ativo para atualizar as cotações.');
+                return;
+            }
+            let atualizados = 0;
+            for (const item of carteiraPatrimonio) {
+                if (item.classe === 'Renda Fixa') continue;
+                const info = await consultarCotacaoPublica(item.nome);
+                if (info) {
+                    item.cotacaoAtual = info.preco;
+                    item.atualizadoEm = info.hora;
+                    atualizados++;
+                }
+            }
+            if (atualizados > 0) {
+                salvarNoFirebase();
+                renderPatrimonio();
+                alert(`${atualizados} cotação(ões) atualizada(s)!`);
+            } else {
+                alert('Sem retorno automático no momento; valores manuais preservados.');
+            }
         }
 
         function salvarAtivoPatrimonio() {
             const editId = document.getElementById('edit_ativo_id').value;
             const classe = document.getElementById('ativo_classe').value;
             const nome = document.getElementById('ativo_nome').value.trim().toUpperCase();
-            const qtd = parseFloat(document.getElementById('ativo_qtd').value) || 0;
-            const valor = parseFloat(document.getElementById('ativo_valor').value) || 0;
-            const alvo = parseFloat(document.getElementById('ativo_alvo').value) || 0;
+            const cotacaoInput = parseFloat(document.getElementById('ativo_cotacao').value);
+            const refInput = parseFloat(document.getElementById('ativo_ref').value);
+            const qtdInput = parseFloat(document.getElementById('ativo_qtd').value);
             const oportunidade = document.getElementById('ativo_oportunidade').value || 'normal';
+            const horaCotacao = document.getElementById('ativo_cotacao_hora').value || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-            if (!nome || valor < 0) {
-                alert('Preencha o nome/código do ativo e um valor válido.');
+            const cotacaoAtual = !isNaN(cotacaoInput) && cotacaoInput > 0 ? Number(cotacaoInput.toFixed(2)) : (classe === 'Renda Fixa' ? 1 : 0);
+            const qtdAtual = !isNaN(qtdInput) && qtdInput >= 0 ? qtdInput : 0;
+            const precoRef = !isNaN(refInput) && refInput > 0 ? Number(refInput.toFixed(2)) : cotacaoAtual;
+
+            if (!nome || cotacaoAtual <= 0) {
+                alert('Informe o código/nome do ativo e uma cotação atual válida maior que zero.');
                 return;
             }
 
             if (editId) {
-                const item = carteiraPatrimonio.find(x => x.id == editId);
+                const item = carteiraPatrimonio.find(x => String(x.id) === String(editId));
                 if (item) {
                     item.classe = classe;
                     item.nome = nome;
-                    item.qtd = qtd;
-                    item.valor = valor;
-                    item.alvo = alvo;
+                    item.cotacaoAtual = cotacaoAtual;
+                    item.precoRef = precoRef;
+                    item.qtdAtual = qtdAtual;
                     item.oportunidade = oportunidade;
+                    item.atualizadoEm = horaCotacao;
                 }
-                alert('Ativo atualizado na carteira!');
+                alert('Ativo atualizado!');
             } else {
                 carteiraPatrimonio.push({
                     id: Date.now(),
                     classe,
                     nome,
-                    qtd,
-                    valor,
-                    alvo,
-                    oportunidade
+                    cotacaoAtual,
+                    precoRef,
+                    qtdAtual,
+                    oportunidade,
+                    atualizadoEm: horaCotacao
                 });
                 alert('Ativo adicionado à carteira!');
             }
@@ -1437,15 +1583,18 @@
         }
 
         function editarAtivoPatrimonio(id) {
-            const item = carteiraPatrimonio.find(x => x.id === id);
+            const item = carteiraPatrimonio.find(x => String(x.id) === String(id));
             if (!item) return;
+
             document.getElementById('edit_ativo_id').value = item.id;
-            document.getElementById('ativo_classe').value = item.classe;
-            document.getElementById('ativo_nome').value = item.nome;
-            document.getElementById('ativo_qtd').value = item.qtd || '';
-            document.getElementById('ativo_valor').value = item.valor || 0;
-            document.getElementById('ativo_alvo').value = item.alvo || 0;
+            document.getElementById('ativo_classe').value = item.classe || 'FII';
+            document.getElementById('ativo_nome').value = item.nome || '';
+            document.getElementById('ativo_cotacao').value = item.cotacaoAtual || '';
+            document.getElementById('ativo_ref').value = item.precoRef || '';
+            document.getElementById('ativo_qtd').value = item.qtdAtual || 0;
             document.getElementById('ativo_oportunidade').value = item.oportunidade || 'normal';
+            document.getElementById('ativo_cotacao_hora').value = item.atualizadoEm || '';
+
             document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Alterações do Ativo";
             document.getElementById('btn-cancelar-ativo').style.display = 'block';
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1454,129 +1603,361 @@
         function cancelarEdicaoAtivo() {
             document.getElementById('edit_ativo_id').value = '';
             document.getElementById('ativo_nome').value = '';
+            document.getElementById('ativo_cotacao').value = '';
+            document.getElementById('ativo_ref').value = '';
             document.getElementById('ativo_qtd').value = '';
-            document.getElementById('ativo_valor').value = '';
-            document.getElementById('ativo_alvo').value = '';
+            document.getElementById('ativo_cotacao_hora').value = '';
             document.getElementById('ativo_oportunidade').value = 'normal';
-            document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar na Carteira";
+            document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Ativo na Carteira";
             document.getElementById('btn-cancelar-ativo').style.display = 'none';
         }
 
         function removerAtivoPatrimonio(id) {
-            if (confirm('Remover este ativo da sua carteira?')) {
-                carteiraPatrimonio = carteiraPatrimonio.filter(x => x.id !== id);
+            if (confirm('Apagar este ativo da carteira?')) {
+                if (String(document.getElementById('edit_ativo_id').value) === String(id)) {
+                    cancelarEdicaoAtivo();
+                }
+                carteiraPatrimonio = carteiraPatrimonio.filter(x => String(x.id) !== String(id));
                 salvarNoFirebase();
                 renderPatrimonio();
             }
         }
 
-        function aplicarSugestaoAporte(idAtivo, valorSugerido) {
+        /* Motor inteligente sem meta travada nem % fixa escolhida pelo usuário */
+        function calcularDistribuicaoInteligente(ativos, valorAporte) {
+            const totalCarteira = ativos.reduce((acc, a) => acc + ((parseFloat(a.qtdAtual) || 0) * (parseFloat(a.cotacaoAtual) || 1)), 0);
+
+            // Contagem por classe para equilibrar entre classes ativas
+            const contagemClasse = {};
+            const saldoClasse = {};
+            ativos.forEach(a => {
+                const cl = a.classe || 'FII';
+                const saldo = (parseFloat(a.qtdAtual) || 0) * (parseFloat(a.cotacaoAtual) || 1);
+                contagemClasse[cl] = (contagemClasse[cl] || 0) + 1;
+                saldoClasse[cl] = (saldoClasse[cl] || 0) + saldo;
+            });
+
+            const numClasses = Math.max(1, Object.keys(contagemClasse).length);
+            const saldoIdealPorClasse = totalCarteira > 0 ? (totalCarteira / numClasses) : 0;
+
+            const enriquecidos = ativos.map((a, idx) => {
+                const cotacao = Math.max(0.01, parseFloat(a.cotacaoAtual) || 1);
+                const qtdAtual = Math.max(0, parseFloat(a.qtdAtual) || 0);
+                const saldoAtual = Number((qtdAtual * cotacao).toFixed(2));
+                const ref = parseFloat(a.precoRef) > 0 ? parseFloat(a.precoRef) : cotacao;
+
+                // Desconto relativo: se cotação atual < referência, descontoPositivo > 0
+                const descontoRelativo = (ref - cotacao) / ref; // ex.: +0.08 se caiu 8%
+                const fatorDesconto = Math.max(0.55, Math.min(1.85, 1 + descontoRelativo * 2.5));
+
+                // Equilíbrio por classe: se a classe está abaixo do saldo médio por classe, sobe levemente
+                const cl = a.classe || 'FII';
+                const gapClasse = totalCarteira > 0 ? ((saldoIdealPorClasse - (saldoClasse[cl] || 0)) / Math.max(1, totalCarteira)) : 0;
+                const fatorClasse = Math.max(0.7, Math.min(1.45, 1 + gapClasse * 1.4));
+
+                // Prioridade/oportunidade marcada pelo usuário
+                const fatorOport = a.oportunidade === 'alta' ? 1.35 : 1.0;
+
+                // Divide o peso da classe entre os ativos daquela classe
+                const pesoBase = (1 / numClasses) / Math.max(1, contagemClasse[cl] || 1);
+                const scoreIdeal = pesoBase * fatorDesconto * fatorClasse * fatorOport;
+
+                return {
+                    ...a,
+                    _idx: idx,
+                    cotacao,
+                    qtdAtual,
+                    saldoAtual,
+                    ref,
+                    descontoRelativo,
+                    scoreIdeal,
+                    valorAlocado: 0,
+                    cotasCompra: 0,
+                    motivoCurto: ""
+                };
+            });
+
+            let alocadoTotal = 0;
+
+            if (valorAporte > 0 && enriquecidos.length > 0) {
+                const somaScores = enriquecidos.reduce((acc, item) => acc + item.scoreIdeal, 0) || 1;
+
+                // Primeira passagem: converte intenção ideal em cotas inteiras para ativos de renda variável/fundos
+                // e em valor direto para Renda Fixa
+                enriquecidos.forEach(item => {
+                    const verbaBruta = (valorAporte * item.scoreIdeal) / somaScores;
+                    if (item.classe === 'Renda Fixa') {
+                        const valRF = Number(Math.min(valorAporte - alocadoTotal, verbaBruta).toFixed(2));
+                        if (valRF > 0) {
+                            item.valorAlocado = valRF;
+                            item.cotasCompra = 0;
+                            alocadoTotal = Number((alocadoTotal + valRF).toFixed(2));
+                        }
+                    } else {
+                        const cotas = Math.floor(verbaBruta / item.cotacao);
+                        if (cotas > 0 && (alocadoTotal + cotas * item.cotacao) <= valorAporte + 0.001) {
+                            item.cotasCompra = cotas;
+                            item.valorAlocado = Number((cotas * item.cotacao).toFixed(2));
+                            alocadoTotal = Number((alocadoTotal + item.valorAlocado).toFixed(2));
+                        }
+                    }
+                });
+
+                // Segunda passagem: aproveita sobra em cotas inteiras de maior score que ainda caibam no orçamento
+                let sobra = Number((valorAporte - alocadoTotal).toFixed(2));
+                const ordenadosPorScore = [...enriquecidos].sort((a, b) => b.scoreIdeal - a.scoreIdeal);
+
+                let progrediu = true;
+                while (progrediu && sobra > 0.009) {
+                    progrediu = false;
+                    for (const cand of ordenadosPorScore) {
+                        if (cand.classe === 'Renda Fixa') {
+                            if (sobra >= 1) {
+                                const add = Number(sobra.toFixed(2));
+                                cand.valorAlocado = Number((cand.valorAlocado + add).toFixed(2));
+                                alocadoTotal = Number((alocadoTotal + add).toFixed(2));
+                                sobra = Number((valorAporte - alocadoTotal).toFixed(2));
+                                progrediu = true;
+                                break;
+                            }
+                        } else if (cand.cotacao <= sobra + 0.001) {
+                            cand.cotasCompra += 1;
+                            cand.valorAlocado = Number((cand.valorAlocado + cand.cotacao).toFixed(2));
+                            alocadoTotal = Number((alocadoTotal + cand.cotacao).toFixed(2));
+                            sobra = Number((valorAporte - alocadoTotal).toFixed(2));
+                            progrediu = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            enriquecidos.forEach(item => {
+                if (item.oportunidade === 'alta' && item.descontoRelativo > 0.01) {
+                    item.motivoCurto = `🔥 Oportunidade + desconto (${(item.descontoRelativo * 100).toFixed(1)}%)`;
+                } else if (item.oportunidade === 'alta') {
+                    item.motivoCurto = `🔥 Foco de oportunidade`;
+                } else if (item.descontoRelativo > 0.01) {
+                    item.motivoCurto = `📉 Abaixo da ref. (${(item.descontoRelativo * 100).toFixed(1)}%)`;
+                } else if (item.descontoRelativo < -0.02) {
+                    item.motivoCurto = `📈 Acima da ref. (+${(Math.abs(item.descontoRelativo) * 100).toFixed(1)}%)`;
+                } else {
+                    item.motivoCurto = `⚖️ Equilíbrio inteligente`;
+                }
+            });
+
+            const sobraFinal = Math.max(0, Number((valorAporte - alocadoTotal).toFixed(2)));
+            return {
+                itens: enriquecidos,
+                totalCarteira,
+                alocadoTotal,
+                sobraFinal
+            };
+        }
+
+        function aplicarAporteInteligente(idAtivo, valorSugerido, cotasSugeridas) {
             if (!valorSugerido || valorSugerido <= 0) return;
-            const item = carteiraPatrimonio.find(x => x.id === idAtivo);
+            const item = carteiraPatrimonio.find(x => String(x.id) === String(idAtivo));
             if (!item) return;
-            if (!confirm(`Somar R$ ${valorSugerido.toFixed(2)} ao valor investido de ${item.nome}?`)) return;
-            item.valor = Number(((parseFloat(item.valor) || 0) + valorSugerido).toFixed(2));
+
+            const descCotas = cotasSugeridas > 0 ? ` (${cotasSugeridas} cota(s)/unid.)` : '';
+            if (!confirm(`Aplicar R$ ${valorSugerido.toFixed(2)}${descCotas} em ${item.nome}?`)) return;
+
+            const cotacao = Math.max(0.01, parseFloat(item.cotacaoAtual) || 1);
+            if (item.classe === 'Renda Fixa') {
+                item.qtdAtual = Number(((parseFloat(item.qtdAtual) || 0) + valorSugerido).toFixed(2));
+            } else {
+                const addQtd = cotasSugeridas > 0 ? cotasSugeridas : (valorSugerido / cotacao);
+                item.qtdAtual = Number(((parseFloat(item.qtdAtual) || 0) + addQtd).toFixed(2));
+            }
+
+            // Reduz o valor disponível restante do aporte para facilitar aportes sequenciais
+            const inputAporte = document.getElementById('pat_valor_aporte_input');
+            if (inputAporte) {
+                const atualInput = parseFloat(inputAporte.value) || 0;
+                const restante = Math.max(0, Number((atualInput - valorSugerido).toFixed(2)));
+                inputAporte.value = restante > 0 ? restante.toFixed(2) : '';
+            }
+
             salvarNoFirebase();
             renderPatrimonio();
         }
 
-        function renderPatrimonio() {
-            const totalCarteira = carteiraPatrimonio.reduce((acc, x) => acc + (parseFloat(x.valor) || 0), 0);
-            const lucroSobrou = parseFloat(document.getElementById('pat_lucro_digitado')?.value) || 0;
-            const modo = document.getElementById('pat_modo_calculo')?.value || 'inteligente';
+        /* Desenha gráfico de pizza (donut SVG) limpo e responsivo ao toque/visual */
+        function desenharGraficoPizza(svgId, legendaId, fatias, corFallbackArray) {
+            const svg = document.getElementById(svgId);
+            const legenda = document.getElementById(legendaId);
+            if (!svg || !legenda) return;
 
-            const elTotal = document.getElementById('pat-total-carteira');
-            const elAporte = document.getElementById('pat-valor-aporte');
-            const elLivre = document.getElementById('pat-lucro-livre');
-            const elResumo = document.getElementById('pat-resumo-oportunidade');
-            const elLista = document.getElementById('lista-ativos-patrimonio');
+            const validas = fatias.filter(f => f.valor > 0.009);
+            const total = validas.reduce((acc, f) => acc + f.valor, 0);
 
-            if (elTotal) elTotal.innerText = `R$ ${totalCarteira.toFixed(2)}`;
-
-            if (!carteiraPatrimonio.length) {
-                if (elAporte) elAporte.innerText = 'R$ 0,00';
-                if (elLivre) elLivre.innerText = `R$ ${Math.max(0, lucroSobrou).toFixed(2)}`;
-                if (elResumo) elResumo.innerHTML = 'Cadastre seus ativos (FIIs, ações, fundos ou renda fixa) para o modo inteligente sugerir quanto tirar do lucro.';
-                if (elLista) elLista.innerHTML = '<span style="font-size:11px; color:var(--text-muted); grid-column: 1 / -1;">Nenhum ativo cadastrado ainda.</span>';
+            if (!validas.length || total <= 0) {
+                svg.innerHTML = `
+                    <circle cx="84" cy="84" r="56" fill="none" stroke="#27272a" stroke-width="22"></circle>
+                    <text x="84" y="81" text-anchor="middle" fill="#a1a1aa" font-size="10" font-weight="700">SEM SALDO</text>
+                    <text x="84" y="95" text-anchor="middle" fill="#71717a" font-size="9">R$ 0,00</text>
+                `;
+                legenda.innerHTML = `<span style="font-size:10px; color:var(--text-muted); grid-column: 1 / -1;">Cadastre ativos com saldo para visualizar a pizza.</span>`;
                 return;
             }
 
-            const somaAlvos = carteiraPatrimonio.reduce((acc, x) => acc + (parseFloat(x.alvo) || 0), 0);
+            const cx = 84, cy = 84, raioExterno = 70, raioInterno = 42;
+            let anguloAcumulado = -90;
+            let pathsHtml = '';
 
-            // Calcula déficit de cada ativo em relação ao alvo
-            let baseCalculo = carteiraPatrimonio.map(item => {
-                const valorAtual = parseFloat(item.valor) || 0;
-                const pctAtual = totalCarteira > 0 ? (valorAtual / totalCarteira) * 100 : 0;
-                const alvoEfetivo = somaAlvos > 0 ? (parseFloat(item.alvo) || 0) : (100 / carteiraPatrimonio.length);
-                const deficitPct = Math.max(0, alvoEfetivo - pctAtual);
-                const pesoOportunidade = item.oportunidade === 'alta' ? 1.4 : 1;
-                const score = (deficitPct + 2) * pesoOportunidade;
-                return { ...item, valorAtual, pctAtual, alvoEfetivo, deficitPct, score, aporteSugerido: 0 };
+            validas.forEach((f, idx) => {
+                const cor = f.cor || corFallbackArray[idx % corFallbackArray.length];
+                const pct = f.valor / total;
+                const anguloFatia = pct * 360;
+
+                if (validas.length === 1 || anguloFatia >= 359.9) {
+                    pathsHtml += `
+                        <circle cx="${cx}" cy="${cy}" r="${(raioExterno + raioInterno) / 2}" fill="none" stroke="${cor}" stroke-width="${raioExterno - raioInterno}">
+                            <title>${f.label}: R$ ${f.valor.toFixed(2)} (${(pct * 100).toFixed(1)}%)</title>
+                        </circle>
+                    `;
+                } else {
+                    const startRad = (anguloAcumulado * Math.PI) / 180;
+                    const endRad = ((anguloAcumulado + anguloFatia) * Math.PI) / 180;
+                    const largeArc = anguloFatia > 180 ? 1 : 0;
+
+                    const x1Ext = cx + raioExterno * Math.cos(startRad);
+                    const y1Ext = cy + raioExterno * Math.sin(startRad);
+                    const x2Ext = cx + raioExterno * Math.cos(endRad);
+                    const y2Ext = cy + raioExterno * Math.sin(endRad);
+
+                    const x2Int = cx + raioInterno * Math.cos(endRad);
+                    const y2Int = cy + raioInterno * Math.sin(endRad);
+                    const x1Int = cx + raioInterno * Math.cos(startRad);
+                    const y1Int = cy + raioInterno * Math.sin(startRad);
+
+                    const d = [
+                        `M ${x1Ext.toFixed(2)} ${y1Ext.toFixed(2)}`,
+                        `A ${raioExterno} ${raioExterno} 0 ${largeArc} 1 ${x2Ext.toFixed(2)} ${y2Ext.toFixed(2)}`,
+                        `L ${x2Int.toFixed(2)} ${y2Int.toFixed(2)}`,
+                        `A ${raioInterno} ${raioInterno} 0 ${largeArc} 0 ${x1Int.toFixed(2)} ${y1Int.toFixed(2)}`,
+                        'Z'
+                    ].join(' ');
+
+                    pathsHtml += `<path d="${d}" fill="${cor}" stroke="#0d0d0f" stroke-width="1.5"><title>${f.label}: R$ ${f.valor.toFixed(2)} (${(pct * 100).toFixed(1)}%)</title></path>`;
+                }
+
+                anguloAcumulado += anguloFatia;
             });
 
-            // Define fatia inteligente do lucro (entre 25% e 50% quando automático, nunca 100% forçado)
-            let pctSugerido = 35;
-            if (modo === 'manual') {
-                pctSugerido = Math.max(0, Math.min(100, parseFloat(document.getElementById('pat_pct_aporte')?.value) || 0));
-            } else {
-                const mediaDeficit = baseCalculo.reduce((acc, c) => acc + c.deficitPct, 0) / baseCalculo.length;
-                const temOportunidade = baseCalculo.some(c => c.oportunidade === 'alta');
-                pctSugerido = Math.min(50, Math.max(25, Math.round(28 + mediaDeficit * 0.6 + (temOportunidade ? 6 : 0))));
+            pathsHtml += `
+                <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-weight="700">TOTAL</text>
+                <text x="${cx}" y="${cy + 11}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800">R$ ${total.toFixed(0)}</text>
+            `;
+
+            svg.innerHTML = pathsHtml;
+
+            legenda.innerHTML = validas.map((f, idx) => {
+                const cor = f.cor || corFallbackArray[idx % corFallbackArray.length];
+                const pctTxt = ((f.valor / total) * 100).toFixed(1);
+                return `
+                    <div class="pizza-legenda-item">
+                        <span class="pizza-cor-dot" style="background:${cor};"></span>
+                        <div class="pizza-legenda-txt">
+                            <strong style="color:#fff;">${f.label}</strong>
+                            <div style="color:var(--text-muted); font-size:8.5px;">R$ ${f.valor.toFixed(2)} (${pctTxt}%)</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPatrimonio() {
+            const valorAporte = Math.max(0, parseFloat(document.getElementById('pat_valor_aporte_input')?.value) || 0);
+            const resultado = calcularDistribuicaoInteligente(carteiraPatrimonio, valorAporte);
+
+            const elTotal = document.getElementById('pat-total-carteira');
+            const elAlocado = document.getElementById('pat-alocado-agora');
+            const elSobra = document.getElementById('pat-sobra-troco');
+            const elResumo = document.getElementById('pat-resumo-inteligente');
+            const elLista = document.getElementById('lista-ativos-patrimonio');
+            const badgeAtivos = document.getElementById('pizza-badge-ativos');
+
+            if (elTotal) elTotal.innerText = `R$ ${resultado.totalCarteira.toFixed(2)}`;
+            if (elAlocado) elAlocado.innerText = `R$ ${resultado.alocadoTotal.toFixed(2)}`;
+            if (elSobra) elSobra.innerText = `R$ ${resultado.sobraFinal.toFixed(2)}`;
+
+            if (!resultado.itens.length) {
+                if (elResumo) elResumo.innerHTML = 'Cadastre seus ativos (FIIs, ações, fundos ou renda fixa) para o sistema calcular o aporte ideal sozinho.';
+                if (elLista) elLista.innerHTML = '<span style="font-size:11px; color:var(--text-muted); grid-column: 1 / -1;">Nenhum ativo cadastrado ainda.</span>';
+                desenharGraficoPizza('svg-pizza-ativos', 'legenda-pizza-ativos', [], CORES_PIZZA);
+                desenharGraficoPizza('svg-pizza-classes', 'legenda-pizza-classes', [], CORES_PIZZA);
+                return;
             }
 
-            const valorAporte = lucroSobrou > 0 ? Number(((lucroSobrou * pctSugerido) / 100).toFixed(2)) : 0;
-            const lucroLivre = Math.max(0, Number((lucroSobrou - valorAporte).toFixed(2)));
-
-            if (elAporte) elAporte.innerText = `R$ ${valorAporte.toFixed(2)}`;
-            if (elLivre) elLivre.innerText = `R$ ${lucroLivre.toFixed(2)}`;
-
-            const somaScores = baseCalculo.reduce((acc, c) => acc + c.score, 0);
-            if (valorAporte > 0 && somaScores > 0) {
-                baseCalculo.forEach(c => {
-                    c.aporteSugerido = Number(((valorAporte * c.score) / somaScores).toFixed(2));
-                });
-            }
-
-            const melhorOpcao = [...baseCalculo].sort((a, b) => b.aporteSugerido - a.aporteSugerido)[0];
-
+            const contemplados = resultado.itens.filter(i => i.valorAlocado > 0);
             if (elResumo) {
-                if (valorAporte > 0 && melhorOpcao) {
-                    const rotuloModo = modo === 'inteligente' ? `Modo Inteligente (${pctSugerido}% do lucro)` : `Manual (${pctSugerido}% do lucro)`;
-                    elResumo.innerHTML = `🧠 <strong>${rotuloModo}:</strong> tira <strong>R$ ${valorAporte.toFixed(2)}</strong> p/ investir e deixa <strong>R$ ${lucroLivre.toFixed(2)}</strong> livre.<br>🎯 Destaque agora: <strong style="color:var(--green);">${melhorOpcao.nome}</strong> (${melhorOpcao.classe}) com <strong>R$ ${melhorOpcao.aporteSugerido.toFixed(2)}</strong>.`;
+                if (valorAporte > 0 && contemplados.length > 0) {
+                    const resumoItens = contemplados
+                        .map(i => `<strong>${i.nome}</strong>: R$ ${i.valorAlocado.toFixed(2)}${i.cotasCompra > 0 ? ` (${i.cotasCompra}x)` : ''}`)
+                        .join(' · ');
+                    elResumo.innerHTML = `🧠 <strong>Distribuição Ideal:</strong> ${resumoItens}${resultado.sobraFinal > 0 ? `<br><span style="color:var(--accent);">Sobra/troco sem cota inteira: R$ ${resultado.sobraFinal.toFixed(2)}</span>` : ''}`;
+                } else if (valorAporte > 0) {
+                    elResumo.innerHTML = `💡 O valor de <strong>R$ ${valorAporte.toFixed(2)}</strong> está abaixo da cotação mínima de unidade inteira dos ativos cadastrados.`;
                 } else {
-                    elResumo.innerHTML = `📌 Digite o lucro que sobrou (ex.: <strong>1000</strong>) para o modo inteligente calcular quanto separar e onde aplicar.`;
+                    elResumo.innerHTML = `📌 Digite o valor que você quer investir (ex.: <strong>500</strong>) e o sistema escolhe sozinho o peso ideal de cada ativo.`;
                 }
             }
 
+            if (badgeAtivos) {
+                badgeAtivos.innerText = valorAporte > 0 ? 'PÓS-APORTE' : 'ATUAL';
+            }
+
+            // Pizza 1: visão de cada ativo considerando o aporte sugerido atual
+            const fatiasAtivos = resultado.itens.map((item, idx) => ({
+                label: item.nome,
+                valor: Number((item.saldoAtual + item.valorAlocado).toFixed(2)),
+                cor: CORES_PIZZA[idx % CORES_PIZZA.length]
+            }));
+            desenharGraficoPizza('svg-pizza-ativos', 'legenda-pizza-ativos', fatiasAtivos, CORES_PIZZA);
+
+            // Pizza 2: visão por classe (FII, Ação, Fundo, Renda Fixa) considerando o aporte sugerido
+            const mapaClasses = {};
+            resultado.itens.forEach(item => {
+                const cl = item.classe || 'FII';
+                mapaClasses[cl] = Number(((mapaClasses[cl] || 0) + item.saldoAtual + item.valorAlocado).toFixed(2));
+            });
+            const fatiasClasses = Object.keys(mapaClasses).map(cl => ({
+                label: cl,
+                valor: mapaClasses[cl],
+                cor: CORES_CLASSE[cl] || '#2ecc71'
+            }));
+            desenharGraficoPizza('svg-pizza-classes', 'legenda-pizza-classes', fatiasClasses, CORES_PIZZA);
+
+            // Cards dos ativos em grade de 2 colunas
             if (elLista) {
-                elLista.innerHTML = baseCalculo.map(c => {
-                    const tagOport = c.oportunidade === 'alta'
-                        ? `<span class="badge-obs badge-excelente">🔥 OPORT.</span>`
-                        : `<span class="badge-obs badge-medio">${c.classe}</span>`;
-                    const pmInfo = c.qtd > 0 ? `<div>Qtd: <strong>${c.qtd}</strong> · PM R$ ${(c.valorAtual / c.qtd).toFixed(2)}</div>` : '';
+                elLista.innerHTML = resultado.itens.map((c, idx) => {
+                    const corBadge = CORES_CLASSE[c.classe] || '#2ecc71';
+                    const horaTxt = c.atualizadoEm ? ` · ${c.atualizadoEm}` : '';
                     return `
                         <div class="ativo-card-item">
                             <div>
                                 <div class="ativo-topo">
                                     <div class="ativo-titulo-bloco">
                                         <div class="ativo-nome">${c.nome}</div>
-                                        <div style="margin-top:3px;">${tagOport}</div>
+                                        <span class="badge-obs" style="background:rgba(255,255,255,0.05); color:${corBadge}; border:1px solid ${corBadge}44; margin-top:3px;">${c.classe}</span>
                                     </div>
                                     <div style="display:flex; gap:3px;">
-                                        <button onclick="editarAtivoPatrimonio(${c.id})" style="background:rgba(59, 130, 246, 0.2); color:var(--blue); border:1px solid var(--blue); padding:3px 5px; border-radius:6px; cursor:pointer; font-size:9px;">✏️</button>
-                                        <button class="btn-del" onclick="removerAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;">✕</button>
+                                        <button class="btn-edit-mini" onclick="editarAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;" title="Editar ativo">✏️</button>
+                                        <button class="btn-del" onclick="removerAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;" title="Apagar ativo">✕</button>
                                     </div>
                                 </div>
                                 <div class="ativo-meta-linha">
-                                    <div>Saldo: <strong style="color:var(--green);">R$ ${c.valorAtual.toFixed(2)}</strong> (${c.pctAtual.toFixed(1)}%)</div>
-                                    <div>Alvo: <strong>${c.alvoEfetivo.toFixed(1)}%</strong></div>
-                                    ${pmInfo}
+                                    <div>Cotação: <strong style="color:#fff;">R$ ${c.cotacao.toFixed(2)}</strong><span style="font-size:8px;">${horaTxt}</span></div>
+                                    <div>Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong> (${c.qtdAtual})</div>
+                                    <div style="color:#cbd5e1;">${c.motivoCurto}</div>
                                 </div>
                             </div>
-                            ${valorAporte > 0 ? `
+                            ${c.valorAlocado > 0 ? `
                                 <div class="sugestao-aporte-linha">
-                                    <span>Aporte: <strong style="color:var(--green);">R$ ${c.aporteSugerido.toFixed(2)}</strong></span>
-                                    <button onclick="aplicarSugestaoAporte(${c.id}, ${c.aporteSugerido})" style="background:var(--green); color:#000; border:none; padding:4px 6px; border-radius:7px; font-weight:800; font-size:8.5px; cursor:pointer; width:100%;">+ SOMAR</button>
+                                    <span>Ideal: <strong style="color:var(--green);">R$ ${c.valorAlocado.toFixed(2)}</strong>${c.cotasCompra > 0 ? ` (${c.cotasCompra}x)` : ''}</span>
+                                    <button onclick="aplicarAporteInteligente(${c.id}, ${c.valorAlocado}, ${c.cotasCompra})" style="background:var(--green); color:#000; border:none; padding:5px 6px; border-radius:7px; font-weight:800; font-size:8.5px; cursor:pointer; width:100%;">+ APLICAR APORTE</button>
                                 </div>
                             ` : ''}
                         </div>
@@ -1895,7 +2276,68 @@
             document.getElementById('bruto').value = (b99 + uber) > 0 ? (b99 + uber).toFixed(2) : '';
         }
 
+        function calcularMetricasLancamento(b99, bUber, km) {
+            const bruto = b99 + bUber;
+            const ativos = gastosMensais.filter(g => g.ativo);
+            const custoKmUtilizado = config.modoAuto !== false ? calcularCustoKmAutomatico() : (parseFloat(config.custoManual) || 0.50);
+            const somaGastos = ativos.reduce((acc, g) => acc + g.valor, 0);
+
+            let totalCustosGerais = 0;
+            const itens99 = {};
+            const itensUber = {};
+
+            const peso99 = bruto > 0 ? (b99 / bruto) : 0;
+            const pesoUber = bruto > 0 ? (bUber / bruto) : 0;
+
+            ativos.forEach(g => {
+                const proporcao = somaGastos > 0 ? (g.valor / somaGastos) : (ativos.length > 0 ? 1 / ativos.length : 0);
+                const valorItemDia = km * (custoKmUtilizado * proporcao);
+                totalCustosGerais += valorItemDia;
+                itens99[g.id] = Number((valorItemDia * peso99).toFixed(2));
+                itensUber[g.id] = Number((valorItemDia * pesoUber).toFixed(2));
+            });
+
+            const lucroTotalDia = bruto - totalCustosGerais;
+            const eficiencia = km > 0 ? (bruto / km) : 0;
+            const obsTexto = eficiencia < 1.50 ? "RUIM" : (eficiencia < 2.00 ? "MÉDIO" : "EXCELENTE");
+
+            return { bruto, lucroTotalDia, eficiencia, obsTexto, itens99, itensUber };
+        }
+
+        function editarLancamento(idx) {
+            const item = db[idx];
+            if (!item) return;
+
+            document.getElementById('edit_lancamento_id').value = item.id;
+            document.getElementById('bruto_99').value = item.b99 || 0;
+            document.getElementById('bruto_uber').value = item.bUber || 0;
+            document.getElementById('km_dia').value = item.km || 0;
+            document.getElementById('obs').value = item.obs || '';
+            calcularBrutoTotal();
+
+            document.getElementById('banner-editando-lancamento').style.display = 'block';
+            document.getElementById('btn-registrar-lancamento').innerText = "💾 SALVAR ALTERAÇÃO DO LANÇAMENTO";
+            document.getElementById('btn-cancelar-lancamento').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelarEdicaoLancamento() {
+            document.getElementById('edit_lancamento_id').value = '';
+            document.getElementById('bruto_99').value = '';
+            document.getElementById('carteira_99_hoje').value = '';
+            document.getElementById('bruto_uber').value = '';
+            document.getElementById('carteira_uber_hoje').value = '';
+            document.getElementById('km_dia').value = '';
+            document.getElementById('bruto').value = '';
+            document.getElementById('obs').value = '';
+            document.getElementById('banner-editando-lancamento').style.display = 'none';
+            document.getElementById('btn-registrar-lancamento').innerText = "REGISTRAR LANÇAMENTO";
+            document.getElementById('btn-cancelar-lancamento').style.display = 'none';
+            limparRascunhoLancamento();
+        }
+
         function registrar() {
+            const editId = document.getElementById('edit_lancamento_id').value;
             const b99 = parseFloat(document.getElementById('bruto_99').value) || 0;
             const carteira99Hoje = parseFloat(document.getElementById('carteira_99_hoje').value) || 0;
             const bUber = parseFloat(document.getElementById('bruto_uber').value) || 0;
@@ -1905,36 +2347,51 @@
 
             if (bruto <= 0 || km <= 0) { alert('Preencha bruto e KM!'); return; }
 
+            const calc = calcularMetricasLancamento(b99, bUber, km);
+            document.getElementById('res-eficiencia').innerText = `R$ ${calc.eficiencia.toFixed(2)} / km`;
+            document.getElementById('obs').value = calc.obsTexto;
+
+            if (editId) {
+                const idx = db.findIndex(x => String(x.id) === String(editId));
+                if (idx !== -1) {
+                    const antigo = db[idx];
+                    const diffKm = km - (parseFloat(antigo.km) || 0);
+                    config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) + diffKm);
+                    config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) + diffKm);
+
+                    db[idx] = {
+                        ...antigo,
+                        bruto: bruto.toFixed(2),
+                        km,
+                        eficiencia: calc.eficiencia.toFixed(2),
+                        obs: calc.obsTexto,
+                        lucroDia: calc.lucroTotalDia,
+                        b99,
+                        bUber
+                    };
+                }
+                cancelarEdicaoLancamento();
+                salvarNoFirebase();
+                atualizarInterfaceDinamica();
+                renderTable();
+                renderGerenciador();
+                alert('Lançamento atualizado com sucesso!');
+                return;
+            }
+
             config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
             config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
 
             pendente99.abatidos = {};
             pendenteUber.abatidos = {};
 
-            const ativos = gastosMensais.filter(g => g.ativo);
-            let custoKmUtilizado = config.modoAuto !== false ? calcularCustoKmAutomatico() : (parseFloat(config.custoManual) || 0.50);
-            
-            let totalCustosGerais = 0;
-            let somaGastos = ativos.reduce((acc, g) => acc + g.valor, 0);
-
             if (!pendente99.itens) pendente99.itens = {};
             if (!pendenteUber.itens) pendenteUber.itens = {};
 
-            const peso99 = bruto > 0 ? (b99 / bruto) : 0;
-            const pesoUber = bruto > 0 ? (bUber / bruto) : 0;
-
-            ativos.forEach(g => {
-                let proporcao = somaGastos > 0 ? (g.valor / somaGastos) : (1 / ativos.length);
-                let valorItemDia = km * (custoKmUtilizado * proporcao);
-                totalCustosGerais += valorItemDia;
-
-                pendente99.itens[g.id] = Number(((pendente99.itens[g.id] || 0) + (valorItemDia * peso99)).toFixed(2));
-                pendenteUber.itens[g.id] = Number(((pendenteUber.itens[g.id] || 0) + (valorItemDia * pesoUber)).toFixed(2));
+            gastosMensais.filter(g => g.ativo).forEach(g => {
+                pendente99.itens[g.id] = Number(((pendente99.itens[g.id] || 0) + (calc.itens99[g.id] || 0)).toFixed(2));
+                pendenteUber.itens[g.id] = Number(((pendenteUber.itens[g.id] || 0) + (calc.itensUber[g.id] || 0)).toFixed(2));
             });
-
-            const lucroTotalDia = bruto - totalCustosGerais;
-            const eficiencia = km > 0 ? (bruto / km) : 0;
-            document.getElementById('res-eficiencia').innerText = `R$ ${eficiencia.toFixed(2)} / km`;
 
             pendente99.totalBrutoAcumulado = (pendente99.totalBrutoAcumulado || 0) + b99;
             pendenteUber.totalBrutoAcumulado = (pendenteUber.totalBrutoAcumulado || 0) + bUber;
@@ -1950,9 +2407,6 @@
                 pendenteUber.ultimaCarteiraApp = carteiraUberHoje;
             }
 
-            let obsTexto = eficiencia < 1.50 ? "RUIM" : (eficiencia < 2.00 ? "MÉDIO" : "EXCELENTE");
-            document.getElementById('obs').value = obsTexto;
-
             let agoraData = new Date();
             let diaDoMes = agoraData.getDate();
             let mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
@@ -1964,9 +2418,9 @@
                 mesAno: mesRefStr, 
                 bruto: bruto.toFixed(2), 
                 km, 
-                eficiencia: eficiencia.toFixed(2), 
-                obs: obsTexto, 
-                lucroDia: lucroTotalDia,
+                eficiencia: calc.eficiencia.toFixed(2), 
+                obs: calc.obsTexto, 
+                lucroDia: calc.lucroTotalDia,
                 b99, bUber
             });
 
@@ -1979,7 +2433,7 @@
             atualizarInterfaceDinamica();
             renderTable();
             renderGerenciador();
-            alert(`Lançamento registrado! Lucro do dia: R$ ${lucroTotalDia.toFixed(2)}`);
+            alert(`Lançamento registrado! Lucro do dia: R$ ${calc.lucroTotalDia.toFixed(2)}`);
         }
 
         function enviarRelatorioWhatsApp() {
@@ -1998,6 +2452,9 @@
 
         function deletarItem(i) {
             if(confirm('Excluir lançamento? Ele também será removido do calendário.')) {
+                if (String(document.getElementById('edit_lancamento_id').value) === String(db[i]?.id)) {
+                    cancelarEdicaoLancamento();
+                }
                 db.splice(i, 1);
                 salvarNoFirebase();
                 renderTable();
@@ -2014,7 +2471,16 @@
                 tbody.innerHTML = dbFiltrado.length ? dbFiltrado.map((item) => {
                     let realIdx = db.findIndex(x => x.id === item.id);
                     let badge = item.obs === 'RUIM' ? 'badge-ruim' : (item.obs === 'MÉDIO' ? 'badge-medio' : 'badge-excelente');
-                    return `<tr><td><strong>${item.data}</strong></td><td style="color:var(--green); font-weight:800;">R$ ${item.bruto}</td><td>R$ ${item.eficiencia}</td><td><span class="badge-obs ${badge}">${item.obs}</span></td><td><button class="btn-del" onclick="deletarItem(${realIdx})">✕</button></td></tr>`;
+                    return `<tr>
+                        <td><strong>${item.data}</strong></td>
+                        <td style="color:var(--green); font-weight:800;">R$ ${item.bruto}</td>
+                        <td>R$ ${item.eficiencia}</td>
+                        <td><span class="badge-obs ${badge}">${item.obs}</span></td>
+                        <td style="white-space:nowrap;">
+                            <button class="btn-edit-mini" onclick="editarLancamento(${realIdx})" title="Editar lançamento">✏️</button>
+                            <button class="btn-del" onclick="deletarItem(${realIdx})" title="Apagar lançamento">✕</button>
+                        </td>
+                    </tr>`;
                 }).join('') : `<tr><td colspan="5" style="color:var(--text-muted); padding: 12px;">Nenhum lançamento neste mês.</td></tr>`;
             }
         }
@@ -2317,3 +2783,4 @@
     </script>
 </body>
 </html>
+```
