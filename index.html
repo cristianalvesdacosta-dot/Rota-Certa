@@ -377,9 +377,6 @@
             padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
             font-size: 9.5px; min-width: 0;
         }
-        .pizza-cor-dot {
-            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-        }
         .pizza-legenda-nome {
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e4e4e7; font-weight: 700;
         }
@@ -769,10 +766,10 @@
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                     <label style="color: var(--accent); margin:0;">🍕 PIZZAS DO PATRIMÔNIO & APORTE</label>
-                    <button onclick="atualizarCotacoesCarteira(true)" style="background:rgba(46,204,113,0.14); color:var(--green); border:1px solid rgba(46,204,113,0.4); padding:5px 9px; border-radius:999px; font-size:9px; font-weight:800; cursor:pointer; text-transform:uppercase;">🔄 Atualizar Cotações</button>
+                    <button onclick="atualizarCotacoesCarteira(false)" style="background:rgba(46,204,113,0.14); color:var(--green); border:1px solid rgba(46,204,113,0.4); padding:5px 9px; border-radius:999px; font-size:9px; font-weight:800; cursor:pointer; text-transform:uppercase;">🔄 Atualizar / Último</button>
                 </div>
                 <span id="pat-status-cotacoes" style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 10px;">
-                    Prioriza o último valor lançado/salvo quando a cotação externa não responde.
+                    Tenta fontes abertas sem aviso de erro e usa o último valor lançado/salvo quando não há retorno externo.
                 </span>
 
                 <div class="pizza-bloco">
@@ -836,10 +833,10 @@
                 <label>Cotação / Valor Atual (R$ · Puxa último valor ou ajusta)</label>
                 <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start;">
                     <input type="number" id="ativo_preco" step="0.01" placeholder="Ex: 9.85 (puxa último valor)" style="margin-bottom: 10px;">
-                    <button type="button" class="btn-cotacao-mini" onclick="buscarCotacaoParaFormulario(true)">🌐 Buscar / Último</button>
+                    <button type="button" class="btn-cotacao-mini" onclick="buscarCotacaoParaFormulario(false)">🌐 Buscar / Último</button>
                 </div>
                 <div id="ativo_cotacao_status" style="font-size: 9.5px; color: var(--text-muted); margin-top: -4px; margin-bottom: 10px;">
-                    Se não houver resposta externa, usa o último valor lançado/salvo para o código.
+                    Se não houver resposta externa, usa o último valor lançado/salvo para o código sem abrir aviso de erro.
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -1078,47 +1075,67 @@
             }
         }
 
-        async function fetchComTimeout(url, timeoutMs = 3000) {
+        async function fetchComTimeout(url, timeoutMs = 2400) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
                 const resp = await fetch(url, { signal: controller.signal, cache: 'no-store' });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                return await resp.json();
+                return await resp.text();
             } finally {
                 clearTimeout(timer);
             }
         }
 
-        async function consultarCotacaoExterna(codigoRaw) {
+        function extrairPrecoDeTextoAberto(texto, ticker) {
+            if (!texto) return null;
+            const t = normalizarTicker(ticker);
+            try {
+                const json = JSON.parse(texto);
+                const brapiPreco = parseFloat(json?.results?.[0]?.regularMarketPrice);
+                if (!isNaN(brapiPreco) && brapiPreco > 0) return Number(brapiPreco.toFixed(2));
+                const yahooPreco = parseFloat(json?.chart?.result?.[0]?.meta?.regularMarketPrice);
+                if (!isNaN(yahooPreco) && yahooPreco > 0) return Number(yahooPreco.toFixed(2));
+            } catch (e) {}
+
+            const padroes = [
+                new RegExp(`${t}[^0-9]{0,40}(\\d{1,4}[,.]\\d{2})`, 'i'),
+                new RegExp(`R\\$\\s*(\\d{1,4}[,.]\\d{2})`, 'i')
+            ];
+            for (const rx of padroes) {
+                const m = texto.match(rx);
+                if (m && m[1]) {
+                    const num = parseFloat(m[1].replace(',', '.'));
+                    if (!isNaN(num) && num > 0) return Number(num.toFixed(2));
+                }
+            }
+            return null;
+        }
+
+        async function consultarFonteAberta(codigoRaw) {
             const ticker = normalizarTicker(codigoRaw);
             if (!ticker) return null;
 
-            try {
-                const dataBrapi = await fetchComTimeout(`https://brapi.dev/api/quote/${encodeURIComponent(ticker)}`, 2600);
-                const itemBrapi = dataBrapi?.results?.[0];
-                const precoBrapi = parseFloat(itemBrapi?.regularMarketPrice);
-                if (!isNaN(precoBrapi) && precoBrapi > 0) {
-                    return {
-                        preco: Number(precoBrapi.toFixed(2)),
-                        atualizadoEm: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-                        origem: 'cotação externa'
-                    };
-                }
-            } catch (e) {}
+            const fontes = [
+                `https://brapi.dev/api/quote/${encodeURIComponent(ticker)}`,
+                `https://r.jina.ai/http://www.google.com/finance/quote/${encodeURIComponent(ticker)}:BVMF`,
+                `https://r.jina.ai/http://investidor10.com.br/fiis/${encodeURIComponent(ticker.toLowerCase())}/`,
+                `https://r.jina.ai/http://investidor10.com.br/acoes/${encodeURIComponent(ticker.toLowerCase())}/`
+            ];
 
-            try {
-                const yahooSym = ticker.endsWith('.SA') ? ticker : `${ticker}.SA`;
-                const dataYahoo = await fetchComTimeout(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`, 2600);
-                const precoYahoo = parseFloat(dataYahoo?.chart?.result?.[0]?.meta?.regularMarketPrice);
-                if (!isNaN(precoYahoo) && precoYahoo > 0) {
-                    return {
-                        preco: Number(precoYahoo.toFixed(2)),
-                        atualizadoEm: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-                        origem: 'cotação externa'
-                    };
-                }
-            } catch (e) {}
+            for (const url of fontes) {
+                try {
+                    const raw = await fetchComTimeout(url, 2200);
+                    const preco = extrairPrecoDeTextoAberto(raw, ticker);
+                    if (preco && preco > 0) {
+                        return {
+                            preco,
+                            atualizadoEm: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                            origem: 'fonte aberta'
+                        };
+                    }
+                } catch (e) {}
+            }
 
             return null;
         }
@@ -1128,7 +1145,7 @@
             const precoInput = document.getElementById('ativo_preco');
             const statusEl = document.getElementById('ativo_cotacao_status');
             if (!ticker) {
-                if (statusEl) statusEl.innerText = 'Se não houver resposta externa, usa o último valor lançado/salvo para o código.';
+                if (statusEl) statusEl.innerText = 'Se não houver resposta externa, usa o último valor lançado/salvo para o código sem abrir aviso de erro.';
                 return;
             }
             const ultimo = obterUltimoValorLancado(ticker);
@@ -1140,25 +1157,25 @@
             }
         }
 
-        async function buscarCotacaoParaFormulario(mostrarAlerta = false) {
+        async function buscarCotacaoParaFormulario() {
             const codigoEl = document.getElementById('ativo_nome');
             const precoEl = document.getElementById('ativo_preco');
             const statusEl = document.getElementById('ativo_cotacao_status');
             const ticker = normalizarTicker(codigoEl?.value);
 
             if (!ticker) {
-                if (mostrarAlerta) alert('Digite o código do ativo primeiro (ex.: MXRF11).');
+                if (statusEl) statusEl.innerText = 'Digite o código do ativo (ex.: MXRF11) para buscar ou puxar o último valor lançado.';
                 return;
             }
 
-            if (statusEl) statusEl.innerText = `⏳ Buscando cotação para ${ticker}...`;
-            const externa = await consultarCotacaoExterna(ticker);
+            if (statusEl) statusEl.innerText = `⏳ Consultando fontes abertas para ${ticker}...`;
+            const aberta = await consultarFonteAberta(ticker);
 
-            if (externa && externa.preco > 0) {
-                if (precoEl) precoEl.value = externa.preco.toFixed(2);
-                registrarUltimoValorLancado(ticker, externa.preco, externa.atualizadoEm);
+            if (aberta && aberta.preco > 0) {
+                if (precoEl) precoEl.value = aberta.preco.toFixed(2);
+                registrarUltimoValorLancado(ticker, aberta.preco, aberta.atualizadoEm);
                 if (statusEl) {
-                    statusEl.innerHTML = `✅ Cotação atualizada (${ticker}): <strong style="color:var(--green);">R$ ${externa.preco.toFixed(2)}</strong> · ${externa.atualizadoEm}`;
+                    statusEl.innerHTML = `✅ Valor obtido (${ticker}): <strong style="color:var(--green);">R$ ${aberta.preco.toFixed(2)}</strong> · ${aberta.atualizadoEm}`;
                 }
                 return;
             }
@@ -1167,17 +1184,16 @@
             if (ultimo && ultimo.preco > 0) {
                 if (precoEl) precoEl.value = ultimo.preco.toFixed(2);
                 if (statusEl) {
-                    statusEl.innerHTML = `📌 Sem resposta externa agora — puxado o <strong>${ultimo.origem}</strong>: <strong style="color:var(--accent);">R$ ${ultimo.preco.toFixed(2)}</strong>${ultimo.atualizadoEm ? ` (${ultimo.atualizadoEm})` : ''}. Você pode editar livremente.`;
+                    statusEl.innerHTML = `📌 Fonte externa sem retorno agora — usado o <strong>${ultimo.origem}</strong>: <strong style="color:var(--accent);">R$ ${ultimo.preco.toFixed(2)}</strong>${ultimo.atualizadoEm ? ` (${ultimo.atualizadoEm})` : ''}. Ajuste se quiser e salve.`;
                 }
             } else {
                 if (statusEl) {
-                    statusEl.innerHTML = `⚠️ Sem resposta externa e sem valor anterior salvo para <strong>${ticker}</strong>. Digite o valor atual no campo ao lado e salve.`;
+                    statusEl.innerHTML = `ℹ️ Sem resposta externa no momento para <strong>${ticker}</strong>. Digite o valor no campo ao lado e salve normalmente.`;
                 }
-                if (mostrarAlerta) alert(`Sem resposta externa para ${ticker}. Digite o valor atual no campo e salve normalmente.`);
             }
         }
 
-        async function atualizarCotacoesCarteira(forcarAlerta = false) {
+        async function atualizarCotacoesCarteira() {
             const statusEl = document.getElementById('pat-status-cotacoes');
             if (!carteiraPatrimonio.length) return;
 
@@ -1186,12 +1202,12 @@
 
             for (const item of carteiraPatrimonio) {
                 const ticker = normalizarTicker(item.nome);
-                const externa = await consultarCotacaoExterna(ticker);
-                if (externa && externa.preco > 0) {
-                    item.precoAtual = externa.preco;
-                    item.cotacaoHora = externa.atualizadoEm;
+                const aberta = await consultarFonteAberta(ticker);
+                if (aberta && aberta.preco > 0) {
+                    item.precoAtual = aberta.preco;
+                    item.cotacaoHora = aberta.atualizadoEm;
                     item.origemCotacao = 'externa';
-                    registrarUltimoValorLancado(ticker, externa.preco, externa.atualizadoEm);
+                    registrarUltimoValorLancado(ticker, aberta.preco, aberta.atualizadoEm);
                     atualizouExterna++;
                 } else {
                     const ultimo = obterUltimoValorLancado(ticker);
@@ -1213,14 +1229,10 @@
             if (statusEl) {
                 const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
                 if (atualizouExterna > 0 && usouUltimo === 0) {
-                    statusEl.innerHTML = `✅ Cotações atualizadas às <strong>${agora}</strong> (${atualizouExterna} ativo(s)).`;
+                    statusEl.innerHTML = `✅ Valores atualizados às <strong>${agora}</strong> (${atualizouExterna} ativo(s)).`;
                 } else if (usouUltimo > 0) {
-                    statusEl.innerHTML = `📌 Usando <strong>último valor lançado</strong> em ${usouUltimo} ativo(s) sem retorno externo · <strong>${agora}</strong>.`;
+                    statusEl.innerHTML = `📌 Mantido <strong>último valor lançado</strong> em ${usouUltimo} ativo(s) sem retorno externo · <strong>${agora}</strong>.`;
                 }
-            }
-
-            if (forcarAlerta && atualizouExterna === 0 && usouUltimo > 0) {
-                alert('Cotação externa sem resposta agora — mantido o último valor lançado/salvo nos ativos.');
             }
         }
 
@@ -1637,7 +1649,7 @@
             clearInterval(autoQuoteTimer);
             autoQuoteTimer = setInterval(() => {
                 if (document.getElementById('patrimonio')?.classList.contains('active') && document.visibilityState === 'visible') {
-                    atualizarCotacoesCarteira(false);
+                    atualizarCotacoesCarteira();
                 }
             }, 60000);
         }
@@ -1659,7 +1671,7 @@
             }
             if(tabId === 'patrimonio') {
                 renderPatrimonio();
-                atualizarCotacoesCarteira(false);
+                atualizarCotacoesCarteira();
                 iniciarAtualizacaoAutomaticaCotacoes();
             } else {
                 clearInterval(autoQuoteTimer);
@@ -1800,7 +1812,7 @@
             document.getElementById('ativo_ref').value = '';
             document.getElementById('ativo_qtd').value = '';
             document.getElementById('ativo_oportunidade').value = 'normal';
-            document.getElementById('ativo_cotacao_status').innerText = 'Se não houver resposta externa, usa o último valor lançado/salvo para o código.';
+            document.getElementById('ativo_cotacao_status').innerText = 'Se não houver resposta externa, usa o último valor lançado/salvo para o código sem abrir aviso de erro.';
             document.getElementById('btn-salvar-ativo').innerText = "💾 Salvar Ativo na Carteira";
             document.getElementById('btn-cancelar-ativo').style.display = 'none';
         }
