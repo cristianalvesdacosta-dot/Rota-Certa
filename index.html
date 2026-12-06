@@ -215,6 +215,35 @@
         }
         .btn-cofre-pill:active { transform: scale(0.96); border-color: var(--accent); color: var(--accent); background: rgba(245, 158, 11, 0.1); }
 
+        /* Chave de modo na caixinha / regime */
+        .chave-caixinha-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: #0d0d0f; border: 1px solid var(--border-color); border-radius: 14px;
+            padding: 9px 11px; margin-bottom: 10px;
+        }
+        .chave-caixinha-info {
+            display: flex; flex-direction: column; gap: 2px; min-width: 0;
+        }
+        .chave-caixinha-titulo {
+            font-size: 10px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.4px;
+        }
+        .chave-caixinha-sub {
+            font-size: 8.5px; color: var(--text-muted);
+        }
+        .chave-switch-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(46, 204, 113, 0.45);
+            background: rgba(46, 204, 113, 0.14); color: var(--green);
+            font-size: 9.5px; font-weight: 800; text-transform: uppercase; cursor: pointer;
+            white-space: nowrap; transition: 0.18s;
+        }
+        .chave-switch-btn.is-fixo {
+            border-color: rgba(59, 130, 246, 0.55);
+            background: rgba(59, 130, 246, 0.16);
+            color: #93c5fd;
+        }
+        .chave-switch-btn:active { transform: scale(0.96); }
+
         .calendario-nav { display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); padding: 11px 14px; border-radius: 16px; margin-bottom: 12px; }
         .calendario-nav button { background: #0d0d0f; color: var(--green); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 10px; text-transform: uppercase; }
         .calendario-nav span { color: var(--green); font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -497,35 +526,73 @@
         <!-- ABA DIÁRIO -->
         <div id="diario" class="container active">
             <div class="card">
-                <div id="banner-editando-lancamento" style="display:none; background:rgba(59,130,246,0.14); border:1px solid var(--blue); color:#dbeafe; padding:8px 10px; border-radius:12px; margin-bottom:10px; font-size:10px; font-weight:700;">
-                    ✏️ Editando lançamento existente (você pode alterar valores ou cancelar).
-                </div>
-                <input type="hidden" id="edit_lancamento_id" value="">
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div><label>Bruto 99 (R$)</label><input type="number" id="bruto_99" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
-                    <div><label>Saldo Carteira 99 Hoje</label><input type="number" id="carteira_99_hoje" step="0.01" placeholder="Ex: 22.50" oninput="salvarRascunhoLancamento()"></div>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div><label>Bruto Uber (R$)</label><input type="number" id="bruto_uber" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
-                    <div><label>Saldo Carteira Uber Hoje</label><input type="number" id="carteira_uber_hoje" step="0.01" placeholder="Ex: 52.00" oninput="salvarRascunhoLancamento()"></div>
+                <!-- Chave de alternância no bloco de caixinhas / regime -->
+                <div class="chave-caixinha-bar">
+                    <div class="chave-caixinha-info">
+                        <span class="chave-caixinha-titulo" id="lbl-chave-regime-diario">📦 Caixinhas · Modo Moto / Apps</span>
+                        <span class="chave-caixinha-sub" id="sub-chave-regime-diario">Alterna o lançamento e guarda cada modo separado</span>
+                    </div>
+                    <button type="button" class="chave-switch-btn" id="btn-chave-regime-diario" onclick="alternarModoRegime()">
+                        <span id="txt-chave-regime-diario">💼 Salário Fixo</span>
+                    </button>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div><label>Total Geral do Dia</label><input type="number" id="bruto" step="0.01" placeholder="0,00" readonly style="color: var(--accent); background: #070707; font-weight: 800;"></div>
-                    <div><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km" oninput="salvarRascunhoLancamento()"></div>
+                <!-- BLOCO LANÇAMENTO MODO MOTO / APPS -->
+                <div id="bloco-lancamento-moto">
+                    <div id="banner-editando-lancamento" style="display:none; background:rgba(59,130,246,0.14); border:1px solid var(--blue); color:#dbeafe; padding:8px 10px; border-radius:12px; margin-bottom:10px; font-size:10px; font-weight:700;">
+                        ✏️ Editando lançamento existente (você pode alterar valores ou cancelar).
+                    </div>
+                    <input type="hidden" id="edit_lancamento_id" value="">
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div><label>Bruto 99 (R$)</label><input type="number" id="bruto_99" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
+                        <div><label>Saldo Carteira 99 Hoje</label><input type="number" id="carteira_99_hoje" step="0.01" placeholder="Ex: 22.50" oninput="salvarRascunhoLancamento()"></div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div><label>Bruto Uber (R$)</label><input type="number" id="bruto_uber" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
+                        <div><label>Saldo Carteira Uber Hoje</label><input type="number" id="carteira_uber_hoje" step="0.01" placeholder="Ex: 52.00" oninput="salvarRascunhoLancamento()"></div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div><label>Total Geral do Dia</label><input type="number" id="bruto" step="0.01" placeholder="0,00" readonly style="color: var(--accent); background: #070707; font-weight: 800;"></div>
+                        <div><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km" oninput="salvarRascunhoLancamento()"></div>
+                    </div>
+
+                    <label>Avaliação Automática</label>
+                    <input type="text" id="obs" placeholder="Aguardando dados..." readonly style="color: var(--accent); background: #070707; font-weight: 800;">
+                    
+                    <button class="btn-add" id="btn-registrar-lancamento" onclick="registrar()">REGISTRAR LANÇAMENTO</button>
+                    <button id="btn-cancelar-lancamento" onclick="cancelarEdicaoLancamento()" style="display:none; width:100%; background:#18181b; color:#fff; border:1px solid var(--border-color); padding:10px; border-radius:12px; cursor:pointer; font-weight:700; font-size:11px; margin-top:8px;">CANCELAR EDIÇÃO DO LANÇAMENTO</button>
+                    <button class="btn-whatsapp" onclick="enviarRelatorioWhatsApp()">💬 Enviar Relatório no WhatsApp</button>
                 </div>
 
-                <label>Avaliação Automática</label>
-                <input type="text" id="obs" placeholder="Aguardando dados..." readonly style="color: var(--accent); background: #070707; font-weight: 800;">
-                
-                <button class="btn-add" id="btn-registrar-lancamento" onclick="registrar()">REGISTRAR LANÇAMENTO</button>
-                <button id="btn-cancelar-lancamento" onclick="cancelarEdicaoLancamento()" style="display:none; width:100%; background:#18181b; color:#fff; border:1px solid var(--border-color); padding:10px; border-radius:12px; cursor:pointer; font-weight:700; font-size:11px; margin-top:8px;">CANCELAR EDIÇÃO DO LANÇAMENTO</button>
-                <button class="btn-whatsapp" onclick="enviarRelatorioWhatsApp()">💬 Enviar Relatório no WhatsApp</button>
+                <!-- BLOCO LANÇAMENTO MODO SALÁRIO FIXO / MENSAL -->
+                <div id="bloco-lancamento-fixo" style="display:none;">
+                    <div style="background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.35); color:#dbeafe; padding:9px 11px; border-radius:12px; margin-bottom:10px; font-size:10px; line-height:1.45;">
+                        💼 <strong>Modo Salário Fixo Ativo:</strong> cadastre o que entra no mês. As caixinhas continuam iguais e recebem a distribuição automática.
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div><label>Salário Base (R$)</label><input type="number" id="fixo_salario" step="0.01" placeholder="0,00" oninput="onInputRascunhoFixo()"></div>
+                        <div><label>Vale-Transporte / VT (R$)</label><input type="number" id="fixo_vt" step="0.01" placeholder="0,00" oninput="onInputRascunhoFixo()"></div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div><label>Vale-Alimentação / VA (R$)</label><input type="number" id="fixo_va" step="0.01" placeholder="0,00" oninput="onInputRascunhoFixo()"></div>
+                        <div><label>Extras / Comissões (R$)</label><input type="number" id="fixo_extras" step="0.01" placeholder="0,00" oninput="onInputRascunhoFixo()"></div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div><label>Descontos / Abatimentos (R$)</label><input type="number" id="fixo_descontos" step="0.01" placeholder="0,00" oninput="onInputRascunhoFixo()"></div>
+                        <div><label>Total Líquido a Distribuir</label><input type="number" id="fixo_total_liquido" step="0.01" placeholder="0,00" readonly style="color: var(--green); background: #070707; font-weight: 800;"></div>
+                    </div>
+
+                    <button class="btn-add" style="background: var(--blue); color: #fff;" onclick="registrarEntradaFixa()">💼 REGISTRAR E DISTRIBUIR NAS CAIXINHAS</button>
+                </div>
 
                 <div class="metric-box" style="margin-top: 12px;">
-                    <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Eficiência Média:</span>
+                    <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;" id="lbl-eficiencia-resumo">Eficiência Média:</span>
                     <span id="res-eficiencia" class="metric-val">R$ 0,00 / km</span>
                 </div>
 
@@ -536,7 +603,7 @@
                     </div>
                     <div class="stats-mini-grid" style="grid-template-columns: 1fr 1fr 1fr;">
                         <div class="stat-mini-card">
-                            <span>Lucro Dia</span>
+                            <span id="lbl-card-lucro-dia">Lucro Dia</span>
                             <strong id="res-lucro-dia" style="color:var(--green);">R$ 0,00</strong>
                         </div>
                         <div class="stat-mini-card">
@@ -552,44 +619,69 @@
                 </div>
 
                 <div class="painel-vertical-container">
-                    <div class="bloco-plataforma plat-99">
-                        <div class="bloco-header">
-                            <span class="bloco-titulo" style="color: var(--green);">💵 CAIXINHAS 99</span>
-                            <span class="badge-obs badge-excelente">PENDENTE</span>
-                        </div>
-                        <div class="stats-mini-grid">
-                            <div class="stat-mini-card">
-                                <span>Bruto Acumulado</span>
-                                <input type="number" id="edit-99-tot" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--green);">
+                    <!-- CAIXINHAS MODO MOTO / APPS -->
+                    <div id="bloco-caixinhas-moto" style="display:flex; flex-direction:column; gap:10px;">
+                        <div class="bloco-plataforma plat-99">
+                            <div class="bloco-header">
+                                <span class="bloco-titulo" style="color: var(--green);">💵 CAIXINHAS 99</span>
+                                <span class="badge-obs badge-excelente">PENDENTE</span>
                             </div>
-                            <div class="stat-mini-card">
-                                <span>💵 Espécie / PIX</span>
-                                <input type="number" id="edit-99-dinheiro" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--accent);">
+                            <div class="stats-mini-grid">
+                                <div class="stat-mini-card">
+                                    <span>Bruto Acumulado</span>
+                                    <input type="number" id="edit-99-tot" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--green);">
+                                </div>
+                                <div class="stat-mini-card">
+                                    <span>💵 Espécie / PIX</span>
+                                    <input type="number" id="edit-99-dinheiro" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--accent);">
+                                </div>
                             </div>
+                            <div class="saldo-restante-box" id="restante-99-box">Restante Espécie: R$ <span id="restante-99">0.00</span></div>
+                            <div class="caixinha-grid" id="linhas-dinamicas-99"></div>
+                            <button class="btn-baixar-geral-99" onclick="baixarGeral99()">✅ OK / Baixar Tudo da 99</button>
                         </div>
-                        <div class="saldo-restante-box" id="restante-99-box">Restante Espécie: R$ <span id="restante-99">0.00</span></div>
-                        <div class="caixinha-grid" id="linhas-dinamicas-99"></div>
-                        <button class="btn-baixar-geral-99" onclick="baixarGeral99()">✅ OK / Baixar Tudo da 99</button>
+
+                        <div class="bloco-plataforma plat-uber">
+                            <div class="bloco-header">
+                                <span class="bloco-titulo" style="color: var(--accent);">📅 CAIXINHAS UBER</span>
+                                <span class="badge-obs badge-medio">PENDENTE</span>
+                            </div>
+                            <div class="stats-mini-grid">
+                                <div class="stat-mini-card">
+                                    <span>Bruto Acumulado</span>
+                                    <input type="number" id="edit-ub-tot" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--accent);">
+                                </div>
+                                <div class="stat-mini-card">
+                                    <span>💵 Esp / PIX Calc</span>
+                                    <input type="number" id="edit-ub-dinheiro" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--accent);">
+                                </div>
+                            </div>
+                            <div class="saldo-restante-box" id="restante-uber-box">Restante Espécie: R$ <span id="restante-uber">0.00</span></div>
+                            <div class="caixinha-grid" id="linhas-dinamicas-uber"></div>
+                            <button class="btn-baixar-geral-uber" onclick="baixarGeralUber()">💰 OK / Baixar Tudo da Uber</button>
+                        </div>
                     </div>
 
-                    <div class="bloco-plataforma plat-uber">
-                        <div class="bloco-header">
-                            <span class="bloco-titulo" style="color: var(--accent);">📅 CAIXINHAS UBER</span>
-                            <span class="badge-obs badge-medio">PENDENTE</span>
-                        </div>
-                        <div class="stats-mini-grid">
-                            <div class="stat-mini-card">
-                                <span>Bruto Acumulado</span>
-                                <input type="number" id="edit-ub-tot" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--accent);">
+                    <!-- CAIXINHAS MODO SALÁRIO FIXO -->
+                    <div id="bloco-caixinhas-fixo" style="display:none;">
+                        <div class="bloco-plataforma plat-resumo">
+                            <div class="bloco-header">
+                                <span class="bloco-titulo" style="color: #93c5fd;">💼 CAIXINHAS · SALÁRIO FIXO</span>
+                                <span class="badge-obs" style="background:rgba(59,130,246,0.16); color:#93c5fd; border:1px solid rgba(59,130,246,0.4);">MENSAL</span>
                             </div>
-                            <div class="stat-mini-card">
-                                <span>💵 Esp / PIX Calc</span>
-                                <input type="number" id="edit-ub-dinheiro" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:var(--accent);">
+                            <div class="stats-mini-grid">
+                                <div class="stat-mini-card">
+                                    <span>Total Fixo Acumulado</span>
+                                    <input type="number" id="edit-fixo-tot" step="0.01" readonly style="border:none; background:transparent; padding:0; margin:0; font-size:12px; font-weight:800; color:#93c5fd;">
+                                </div>
+                                <div class="stat-mini-card">
+                                    <span>P/ Enviar p/ Cofres</span>
+                                    <strong id="fixo-pendente-soma" style="color:var(--accent); font-size:12px;">R$ 0,00</strong>
+                                </div>
                             </div>
+                            <div class="caixinha-grid" id="linhas-dinamicas-fixo"></div>
+                            <button class="btn-baixar-geral-99" style="background:rgba(59,130,246,0.18); border-color:rgba(59,130,246,0.55); color:#93c5fd;" onclick="baixarGeralFixo()">✅ OK / Baixar Tudo do Fixo</button>
                         </div>
-                        <div class="saldo-restante-box" id="restante-uber-box">Restante Espécie: R$ <span id="restante-uber">0.00</span></div>
-                        <div class="caixinha-grid" id="linhas-dinamicas-uber"></div>
-                        <button class="btn-baixar-geral-uber" onclick="baixarGeralUber()">💰 OK / Baixar Tudo da Uber</button>
                     </div>
 
                     <button class="btn-limpar-pendentes" onclick="zerarCaixasPendentesManualmente()">🧹 Limpar / Zerar Todas as Pendências</button>
@@ -608,7 +700,7 @@
             </div>
         </div>
 
-        <!-- ABA GERENCIAR COM CALENDÁRIO INTERATIVO -->
+        <!-- ABA GERENCIAR COM CALENDÁRIO INTERATIVO (INTACTA) -->
         <div id="gerenciar" class="container">
             <div class="calendario-nav">
                 <button onclick="mudarMesNavegacao(-1)">◀ Anterior</button>
@@ -728,9 +820,19 @@
             </div>
         </div>
 
-        <!-- ABA GASTOS MENSAIS -->
+        <!-- ABA GASTOS MENSAIS (CAIXINHAS + CHAVE DE REGIME) -->
         <div id="gastos" class="container">
             <div class="card">
+                <div class="chave-caixinha-bar">
+                    <div class="chave-caixinha-info">
+                        <span class="chave-caixinha-titulo" id="lbl-chave-regime-caixas">📦 Caixinhas · Modo Moto / Apps</span>
+                        <span class="chave-caixinha-sub">Toque para alternar entre Moto/Apps e Salário Fixo</span>
+                    </div>
+                    <button type="button" class="chave-switch-btn" id="btn-chave-regime-caixas" onclick="alternarModoRegime()">
+                        <span id="txt-chave-regime-caixas">💼 Salário Fixo</span>
+                    </button>
+                </div>
+
                 <label style="color: var(--accent);">⚙️ GERENCIAR CAIXINHAS (EDITAR E ORGANIZAR)</label>
                 <input type="hidden" id="edit_gasto_id" value="">
                 
@@ -830,7 +932,6 @@
                     </div>
                 </div>
 
-                <!-- Campos para FII / Ação / Fundo -->
                 <div id="bloco-ativo-bolsa">
                     <label>Cotação / Valor Atual (R$ · Puxa último valor ou ajusta)</label>
                     <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start;">
@@ -853,7 +954,6 @@
                     </div>
                 </div>
 
-                <!-- Campos para Renda Fixa / Caixinha / Rendimento Diário -->
                 <div id="bloco-ativo-rf" style="display: none;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div>
@@ -995,6 +1095,10 @@
 
         let linkPixGlobal = "https://link.mercadopago.com.br";
 
+        // Regime ativo da chave nas caixinhas: 'moto' | 'fixo'
+        let modoRegimeAtivo = 'moto';
+        let pendenteFixo = { totalBrutoAcumulado: 0, itens: {}, abatidos: {} };
+
         let config = {
             tipoVeiculo: "Moto", condutor: "", motoModelo: "", kmLitro: 30, precoLitro: 5.89, kmMes: 2860,
             modoAuto: true, custoManual: 0.50, metaOleo: 3000, tripOleo: 0, tripGeral: 0, metaUber: 0, meta99: 0, periodoMeta: "mensal"
@@ -1024,6 +1128,163 @@
         let contaParaExcluirId = null;
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+        function obterTotaisRascunhoFixo() {
+            const sal = parseFloat(document.getElementById('fixo_salario')?.value) || 0;
+            const vt = parseFloat(document.getElementById('fixo_vt')?.value) || 0;
+            const va = parseFloat(document.getElementById('fixo_va')?.value) || 0;
+            const ext = parseFloat(document.getElementById('fixo_extras')?.value) || 0;
+            const desc = parseFloat(document.getElementById('fixo_descontos')?.value) || 0;
+            const bruto = sal + vt + va + ext;
+            const liquido = Math.max(0, bruto - desc);
+            return { sal, vt, va, ext, desc, bruto, liquido };
+        }
+
+        function onInputRascunhoFixo() {
+            const t = obterTotaisRascunhoFixo();
+            const elLiq = document.getElementById('fixo_total_liquido');
+            if (elLiq) elLiq.value = t.liquido > 0 ? t.liquido.toFixed(2) : '';
+            salvarRascunhoLancamento();
+        }
+
+        function alternarModoRegime() {
+            modoRegimeAtivo = (modoRegimeAtivo === 'fixo') ? 'moto' : 'fixo';
+            aplicarEstadoVisualRegime();
+            salvarRascunhoLancamento();
+            if (dbRef && currentUid) {
+                dbRef.child('modoRegimeAtivo').set(modoRegimeAtivo);
+            }
+        }
+
+        function aplicarEstadoVisualRegime() {
+            const isFixo = modoRegimeAtivo === 'fixo';
+
+            const blocoMoto = document.getElementById('bloco-lancamento-moto');
+            const blocoFixo = document.getElementById('bloco-lancamento-fixo');
+            const caixasMoto = document.getElementById('bloco-caixinhas-moto');
+            const caixasFixo = document.getElementById('bloco-caixinhas-fixo');
+
+            if (blocoMoto) blocoMoto.style.display = isFixo ? 'none' : 'block';
+            if (blocoFixo) blocoFixo.style.display = isFixo ? 'block' : 'none';
+            if (caixasMoto) caixasMoto.style.display = isFixo ? 'none' : 'flex';
+            if (caixasFixo) caixasFixo.style.display = isFixo ? 'block' : 'none';
+
+            ['diario', 'caixas'].forEach(suf => {
+                const lbl = document.getElementById(`lbl-chave-regime-${suf}`);
+                const btn = document.getElementById(`btn-chave-regime-${suf}`);
+                const txt = document.getElementById(`txt-chave-regime-${suf}`);
+                if (lbl) {
+                    lbl.innerText = isFixo ? '💼 Caixinhas · Modo Salário Fixo' : '📦 Caixinhas · Modo Moto / Apps';
+                }
+                if (btn) {
+                    btn.classList.toggle('is-fixo', isFixo);
+                }
+                if (txt) {
+                    txt.innerText = isFixo ? '🏍️ Voltar p/ Moto' : '💼 Salário Fixo';
+                }
+            });
+
+            const subDiario = document.getElementById('sub-chave-regime-diario');
+            if (subDiario) {
+                subDiario.innerText = isFixo
+                    ? 'Lançamento mensal ativo · Dados da moto guardados separados'
+                    : 'Alterna o lançamento e guarda cada modo separado';
+            }
+
+            const lblEfic = document.getElementById('lbl-eficiencia-resumo');
+            const valEfic = document.getElementById('res-eficiencia');
+            const lblLucroCard = document.getElementById('lbl-card-lucro-dia');
+
+            if (isFixo) {
+                if (lblEfic) lblEfic.innerText = 'Total Fixo Acumulado:';
+                if (valEfic) valEfic.innerText = `R$ ${(pendenteFixo.totalBrutoAcumulado || 0).toFixed(2)}`;
+                if (lblLucroCard) lblLucroCard.innerText = 'Último Fixo';
+            } else {
+                if (lblEfic) lblEfic.innerText = 'Eficiência Média:';
+                if (valEfic && db.length > 0) valEfic.innerText = `R$ ${parseFloat(db[0].eficiencia || 0).toFixed(2)} / km`;
+                if (lblLucroCard) lblLucroCard.innerText = 'Lucro Dia';
+            }
+
+            atualizarInterfaceDinamica();
+        }
+
+        function registrarEntradaFixa() {
+            const t = obterTotaisRascunhoFixo();
+            if (t.liquido <= 0) {
+                alert('Preencha salário, benefícios ou extras maiores que zero!');
+                return;
+            }
+
+            const ativos = gastosMensais.filter(g => g.ativo);
+            if (!ativos.length) {
+                alert('Cadastre e ative pelo menos uma caixinha na aba Caixas.');
+                return;
+            }
+
+            if (!pendenteFixo.itens) pendenteFixo.itens = {};
+            if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
+
+            const somaPesos = ativos.reduce((acc, g) => acc + (parseFloat(g.valor) > 0 ? parseFloat(g.valor) : 1), 0);
+            let distribuido = 0;
+
+            ativos.forEach((g, idx) => {
+                const peso = parseFloat(g.valor) > 0 ? parseFloat(g.valor) : 1;
+                const parcela = idx === ativos.length - 1
+                    ? Number(Math.max(0, t.liquido - distribuido).toFixed(2))
+                    : Number(((t.liquido * peso) / somaPesos).toFixed(2));
+                pendenteFixo.itens[g.id] = Number(((pendenteFixo.itens[g.id] || 0) + parcela).toFixed(2));
+                distribuido = Number((distribuido + parcela).toFixed(2));
+            });
+
+            pendenteFixo.totalBrutoAcumulado = Number(((pendenteFixo.totalBrutoAcumulado || 0) + t.liquido).toFixed(2));
+
+            const agoraData = new Date();
+            const mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
+            db.unshift({
+                id: Date.now(),
+                tipoRegistro: 'fixo',
+                data: agoraData.toLocaleDateString('pt-BR'),
+                diaNum: agoraData.getDate(),
+                mesAno: mesRefStr,
+                bruto: t.liquido.toFixed(2),
+                km: 0,
+                eficiencia: 'FIXO',
+                obs: 'FIXO',
+                lucroDia: t.liquido,
+                b99: 0,
+                bUber: 0,
+                detalheFixo: t
+            });
+
+            ['fixo_salario', 'fixo_vt', 'fixo_va', 'fixo_extras', 'fixo_descontos', 'fixo_total_liquido'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            salvarNoFirebase();
+            limparRascunhoLancamento();
+            atualizarInterfaceDinamica();
+            renderTable();
+            renderGerenciador();
+            alert(`Entrada fixa de R$ ${t.liquido.toFixed(2)} distribuída nas caixinhas!`);
+        }
+
+        function baixarGeralFixo() {
+            if (!pendenteFixo.itens) pendenteFixo.itens = {};
+            if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
+            gastosMensais.forEach(g => {
+                const val = parseFloat(document.getElementById(`edit-fixo-${g.id}`)?.value) || 0;
+                if (val > 0) {
+                    cofresGerais[g.id] = Number(((cofresGerais[g.id] || 0) + val).toFixed(2));
+                    pendenteFixo.abatidos[g.id] = Number(((pendenteFixo.abatidos[g.id] || 0) + val).toFixed(2));
+                }
+            });
+            pendenteFixo = { totalBrutoAcumulado: 0, itens: {}, abatidos: pendenteFixo.abatidos };
+            salvarNoFirebase();
+            atualizarInterfaceDinamica();
+            renderGerenciador();
+            alert('Tudo do Salário Fixo foi enviado para os cofres!');
+        }
 
         function mudarClasseAtivoForm() {
             const classe = document.getElementById('ativo_classe')?.value || 'FII';
@@ -1280,16 +1541,25 @@
 
         function obterEstadoRascunhoAtual() {
             return {
+                modoRegimeAtivo,
                 bruto_99: document.getElementById('bruto_99')?.value ?? '',
                 carteira_99_hoje: document.getElementById('carteira_99_hoje')?.value ?? '',
                 bruto_uber: document.getElementById('bruto_uber')?.value ?? '',
                 carteira_uber_hoje: document.getElementById('carteira_uber_hoje')?.value ?? '',
-                km_dia: document.getElementById('km_dia')?.value ?? ''
+                km_dia: document.getElementById('km_dia')?.value ?? '',
+                fixo_salario: document.getElementById('fixo_salario')?.value ?? '',
+                fixo_vt: document.getElementById('fixo_vt')?.value ?? '',
+                fixo_va: document.getElementById('fixo_va')?.value ?? '',
+                fixo_extras: document.getElementById('fixo_extras')?.value ?? '',
+                fixo_descontos: document.getElementById('fixo_descontos')?.value ?? ''
             };
         }
 
         function aplicarDadosRascunhoNosCampos(r, sobrescrever = false) {
             if (!r) return;
+            if (r.modoRegimeAtivo === 'fixo' || r.modoRegimeAtivo === 'moto') {
+                modoRegimeAtivo = r.modoRegimeAtivo;
+            }
             const el99 = document.getElementById('bruto_99');
             const elC99 = document.getElementById('carteira_99_hoje');
             const elUb = document.getElementById('bruto_uber');
@@ -1302,13 +1572,23 @@
             if (elCUb && (sobrescrever || !elCUb.value) && r.carteira_uber_hoje !== undefined) elCUb.value = r.carteira_uber_hoje;
             if (elKm && (sobrescrever || !elKm.value) && r.km_dia !== undefined) elKm.value = r.km_dia;
 
+            ['fixo_salario', 'fixo_vt', 'fixo_va', 'fixo_extras', 'fixo_descontos'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && (sobrescrever || !el.value) && r[id] !== undefined) el.value = r[id];
+            });
+
             calcularBrutoTotal();
+            const tFixo = obterTotaisRascunhoFixo();
+            const elLiq = document.getElementById('fixo_total_liquido');
+            if (elLiq) elLiq.value = tFixo.liquido > 0 ? tFixo.liquido.toFixed(2) : '';
+            aplicarEstadoVisualRegime();
         }
 
         function salvarRascunhoLancamento() {
             try {
                 const rascunho = obterEstadoRascunhoAtual();
-                const temAlgo = Object.values(rascunho).some(v => String(v).trim() !== '');
+                const temAlgo = ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','km_dia','fixo_salario','fixo_vt','fixo_va','fixo_extras','fixo_descontos']
+                    .some(k => String(rascunho[k] || '').trim() !== '') || modoRegimeAtivo === 'fixo';
                 const key = getRascunhoKey();
 
                 if (temAlgo) {
@@ -1342,7 +1622,11 @@
         function limparRascunhoLancamento() {
             clearTimeout(rascunhoFirebaseTimer);
             try {
-                localStorage.removeItem(getRascunhoKey());
+                const atual = obterEstadoRascunhoAtual();
+                localStorage.setItem(getRascunhoKey(), JSON.stringify({ ...atual,
+                    bruto_99: '', carteira_99_hoje: '', bruto_uber: '', carteira_uber_hoje: '', km_dia: '',
+                    fixo_salario: '', fixo_vt: '', fixo_va: '', fixo_extras: '', fixo_descontos: ''
+                }));
             } catch (e) {}
             if (dbRef && currentUid) {
                 dbRef.child('rascunhoLancamento').remove();
@@ -1418,7 +1702,7 @@
                 auth.signOut().then(() => {
                     auth.createUserWithEmailAndPassword(email, senha).then((cred) => {
                         firebase.database().ref(`usuarios_elite/${cred.user.uid}`).set({
-                            config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
+                            modoRegimeAtivo, pendenteFixo, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
                         });
                         alert('Conta criada com sucesso!');
                     }).catch(err => alert('Erro: ' + err.message));
@@ -1457,6 +1741,14 @@
             dbRef.on('value', (snapshot) => {
                 const data = snapshot.val();
                 if (data) {
+                    if (data.modoRegimeAtivo === 'fixo' || data.modoRegimeAtivo === 'moto') {
+                        modoRegimeAtivo = data.modoRegimeAtivo;
+                    }
+                    if (data.pendenteFixo) {
+                        pendenteFixo = data.pendenteFixo;
+                        if (!pendenteFixo.itens) pendenteFixo.itens = {};
+                        if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
+                    }
                     if (data.config) config = data.config;
                     if (data.gastosMensais) gastosMensais = data.gastosMensais;
                     if (Array.isArray(data.carteiraPatrimonio)) carteiraPatrimonio = data.carteiraPatrimonio;
@@ -1491,7 +1783,7 @@
                 renderTable();
                 renderGerenciador();
                 renderPatrimonio();
-                atualizarInterfaceDinamica();
+                aplicarEstadoVisualRegime();
                 restaurarRascunhoLancamento();
                 document.getElementById('sync-status').innerText = "Conectado ☁️";
                 document.getElementById('sync-status').style.color = "#2ecc71";
@@ -1501,8 +1793,9 @@
         function salvarNoFirebase() {
             if(dbRef) {
                 const rascunhoAtual = obterEstadoRascunhoAtual();
-                const temRascunho = Object.values(rascunhoAtual).some(v => String(v).trim() !== '');
-                const payload = { config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+                const temRascunho = ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','km_dia','fixo_salario','fixo_vt','fixo_va','fixo_extras','fixo_descontos']
+                    .some(k => String(rascunhoAtual[k] || '').trim() !== '');
+                const payload = { modoRegimeAtivo, pendenteFixo, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
                 if (temRascunho) payload.rascunhoLancamento = rascunhoAtual;
                 dbRef.update(payload);
             }
@@ -2288,6 +2581,7 @@
 
             if (!pendente99.abatidos) pendente99.abatidos = {};
             if (!pendenteUber.abatidos) pendenteUber.abatidos = {};
+            if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
 
             let somaPendenteEnviar = 0;
             let somaEnviadoCofre = 0;
@@ -2296,11 +2590,13 @@
                 linGeral.innerHTML = ativos.map(g => {
                     const pend99 = parseFloat(pendente99.itens && pendente99.itens[g.id] ? pendente99.itens[g.id] : 0) || 0;
                     const pendUb = parseFloat(pendenteUber.itens && pendenteUber.itens[g.id] ? pendenteUber.itens[g.id] : 0) || 0;
-                    const pendenteItem = pend99 + pendUb;
+                    const pendFix = parseFloat(pendenteFixo.itens && pendenteFixo.itens[g.id] ? pendenteFixo.itens[g.id] : 0) || 0;
+                    const pendenteItem = modoRegimeAtivo === 'fixo' ? pendFix : (pend99 + pendUb);
 
                     const abat99 = parseFloat(pendente99.abatidos && pendente99.abatidos[g.id] ? pendente99.abatidos[g.id] : 0) || 0;
                     const abatUb = parseFloat(pendenteUber.abatidos && pendenteUber.abatidos[g.id] ? pendenteUber.abatidos[g.id] : 0) || 0;
-                    const enviadoCicloItem = abat99 + abatUb;
+                    const abatFix = parseFloat(pendenteFixo.abatidos && pendenteFixo.abatidos[g.id] ? pendenteFixo.abatidos[g.id] : 0) || 0;
+                    const enviadoCicloItem = modoRegimeAtivo === 'fixo' ? abatFix : (abat99 + abatUb);
 
                     const saldoRealCofre = parseFloat(cofresGerais[g.id] || 0) || 0;
 
@@ -2370,6 +2666,31 @@
                 }).join('');
             }
 
+            const linFix = document.getElementById('linhas-dinamicas-fixo');
+            let somaPendFix = 0;
+            if (linFix) {
+                linFix.innerHTML = ativos.map(g => {
+                    const valItem = (pendenteFixo.itens && pendenteFixo.itens[g.id] ? pendenteFixo.itens[g.id] : 0);
+                    somaPendFix += parseFloat(valItem) || 0;
+                    const saldoCofre = (cofresGerais[g.id] || 0);
+                    return `<div class="caixinha-pill-card" style="border-left: 3px solid ${g.cor};">
+                        <div class="caixinha-info">
+                            <span class="caixinha-nome">${g.emoji} ${g.nome}</span>
+                            <span class="caixinha-sub">Cofre: R$ ${saldoCofre.toFixed(2)}</span>
+                        </div>
+                        <div class="caixinha-acoes">
+                            <input type="number" class="input-pill-valor" id="edit-fixo-${g.id}" step="0.01" value="${valItem.toFixed(2)}">
+                            <button class="btn-check-pill" onclick="darCheckItem('fixo', ${g.id})">✓</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            const elFixTot = document.getElementById('edit-fixo-tot');
+            if (elFixTot) elFixTot.value = (pendenteFixo.totalBrutoAcumulado || 0).toFixed(2);
+            const elFixPendSoma = document.getElementById('fixo-pendente-soma');
+            if (elFixPendSoma) elFixPendSoma.innerText = `R$ ${somaPendFix.toFixed(2)}`;
+
             const gridCofres = document.getElementById('grid-cofres-geral');
             if(gridCofres) {
                 gridCofres.innerHTML = ativos.map(g => {
@@ -2431,12 +2752,14 @@
             const e99Din = document.getElementById('edit-99-dinheiro'); if(e99Din) e99Din.value = (pendente99.dinheiro || 0).toFixed(2);
             const eUbTot = document.getElementById('edit-ub-tot'); if(eUbTot) eUbTot.value = (pendenteUber.totalBrutoAcumulado || 0).toFixed(2);
             const eUbDin = document.getElementById('edit-ub-dinheiro'); if(eUbDin) eUbDin.value = (pendenteUber.dinheiro || 0).toFixed(2);
+            const eFixTot = document.getElementById('edit-fixo-tot'); if(eFixTot) eFixTot.value = (pendenteFixo.totalBrutoAcumulado || 0).toFixed(2);
         }
 
         function darCheckItem(plat, idGasto) {
             const is99 = plat === '99';
-            const prefixo = is99 ? '99' : 'ub';
-            const alvoPendente = is99 ? pendente99 : pendenteUber;
+            const isFix = plat === 'fixo';
+            const prefixo = is99 ? '99' : (isFix ? 'fixo' : 'ub');
+            const alvoPendente = is99 ? pendente99 : (isFix ? pendenteFixo : pendenteUber);
             if (!alvoPendente.itens) alvoPendente.itens = {};
             if (!alvoPendente.abatidos) alvoPendente.abatidos = {};
 
@@ -2537,6 +2860,22 @@
             const item = db[idx];
             if (!item) return;
 
+            if (item.tipoRegistro === 'fixo') {
+                modoRegimeAtivo = 'fixo';
+                aplicarEstadoVisualRegime();
+                const d = item.detalheFixo || {};
+                if (document.getElementById('fixo_salario')) document.getElementById('fixo_salario').value = d.sal || '';
+                if (document.getElementById('fixo_vt')) document.getElementById('fixo_vt').value = d.vt || '';
+                if (document.getElementById('fixo_va')) document.getElementById('fixo_va').value = d.va || '';
+                if (document.getElementById('fixo_extras')) document.getElementById('fixo_extras').value = d.ext || '';
+                if (document.getElementById('fixo_descontos')) document.getElementById('fixo_descontos').value = d.desc || '';
+                onInputRascunhoFixo();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            modoRegimeAtivo = 'moto';
+            aplicarEstadoVisualRegime();
             document.getElementById('edit_lancamento_id').value = item.id;
             document.getElementById('bruto_99').value = item.b99 || 0;
             document.getElementById('bruto_uber').value = item.bUber || 0;
@@ -2642,6 +2981,7 @@
 
             db.unshift({ 
                 id: Date.now(), 
+                tipoRegistro: 'moto',
                 data: agoraData.toLocaleDateString('pt-BR'), 
                 diaNum: diaDoMes,
                 mesAno: mesRefStr, 
@@ -2668,13 +3008,17 @@
         function enviarRelatorioWhatsApp() {
             if (!db.length) { alert('Sem dados.'); return; }
             const u = db[0];
-            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`🏍️ RESUMO DIÁRIO: R$ ${u.bruto} | ${u.km} km | Eficiência: R$ ${u.eficiencia}/km | Lucro: R$ ${parseFloat(u.lucroDia || 0).toFixed(2)}`)}`, '_blank');
+            const texto = u.tipoRegistro === 'fixo'
+                ? `💼 RESUMO FIXO: R$ ${u.bruto} distribuído nas caixinhas (${u.data})`
+                : `🏍️ RESUMO DIÁRIO: R$ ${u.bruto} | ${u.km} km | Eficiência: R$ ${u.eficiencia}/km | Lucro: R$ ${parseFloat(u.lucroDia || 0).toFixed(2)}`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, '_blank');
         }
 
         function zerarCaixasPendentesManualmente() {
             if(confirm('Zerar todas as pendências e abatimentos deste lançamento?')) {
                 pendente99 = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, ultimaCarteiraApp: 0 };
                 pendenteUber = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, ultimaCarteiraApp: 0 };
+                pendenteFixo = { totalBrutoAcumulado: 0, itens: {}, abatidos: {} };
                 salvarNoFirebase(); atualizarInterfaceDinamica();
             }
         }
@@ -2699,11 +3043,14 @@
             if(tbody) {
                 tbody.innerHTML = dbFiltrado.length ? dbFiltrado.map((item) => {
                     let realIdx = db.findIndex(x => x.id === item.id);
-                    let badge = item.obs === 'RUIM' ? 'badge-ruim' : (item.obs === 'MÉDIO' ? 'badge-medio' : 'badge-excelente');
+                    let badge = item.tipoRegistro === 'fixo'
+                        ? 'badge-medio'
+                        : (item.obs === 'RUIM' ? 'badge-ruim' : (item.obs === 'MÉDIO' ? 'badge-medio' : 'badge-excelente'));
+                    const colKm = item.tipoRegistro === 'fixo' ? '💼 Fixo' : `R$ ${item.eficiencia}`;
                     return `<tr>
                         <td><strong>${item.data}</strong></td>
                         <td style="color:var(--green); font-weight:800;">R$ ${item.bruto}</td>
-                        <td>R$ ${item.eficiencia}</td>
+                        <td>${colKm}</td>
                         <td><span class="badge-obs ${badge}">${item.obs}</span></td>
                         <td style="white-space:nowrap;">
                             <button class="btn-edit-mini" onclick="editarLancamento(${realIdx})" title="Editar lançamento">✏️</button>
@@ -2859,14 +3206,24 @@
             titulo.innerText = `📅 RESUMO DO DIA ${dia}/${nomesMeses[mesAtualNav]}`;
             
             if (lancamentoDoDia) {
-                corpo.innerHTML = `
-                    💰 Faturamento Bruto: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>
-                    🚗 99: R$ ${parseFloat(lancamentoDoDia.b99 || 0).toFixed(2)} | 🚕 Uber: R$ ${parseFloat(lancamentoDoDia.bUber || 0).toFixed(2)}<br>
-                    🛣️ Quilometragem: <strong style="color:var(--accent);">${lancamentoDoDia.km} km</strong><br>
-                    📊 Eficiência: <strong style="color:var(--green);">R$ ${lancamentoDoDia.eficiencia} / km</strong><br>
-                    💵 Lucro Líquido: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}</strong><br>
-                    ⭐ Avaliação: <span class="badge-obs ${lancamentoDoDia.obs === 'RUIM' ? 'badge-ruim' : (lancamentoDoDia.obs === 'MÉDIO' ? 'badge-medio' : 'badge-excelente')}">${lancamentoDoDia.obs}</span>
-                `;
+                if (lancamentoDoDia.tipoRegistro === 'fixo') {
+                    const d = lancamentoDoDia.detalheFixo || {};
+                    corpo.innerHTML = `
+                        💼 Entrada Fixa Registrada: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>
+                        💵 Salário: R$ ${parseFloat(d.sal || 0).toFixed(2)} | VT: R$ ${parseFloat(d.vt || 0).toFixed(2)}<br>
+                        🍽️ VA: R$ ${parseFloat(d.va || 0).toFixed(2)} | Extras: R$ ${parseFloat(d.ext || 0).toFixed(2)}<br>
+                        ➖ Descontos: R$ ${parseFloat(d.desc || 0).toFixed(2)}
+                    `;
+                } else {
+                    corpo.innerHTML = `
+                        💰 Faturamento Bruto: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>
+                        🚗 99: R$ ${parseFloat(lancamentoDoDia.b99 || 0).toFixed(2)} | 🚕 Uber: R$ ${parseFloat(lancamentoDoDia.bUber || 0).toFixed(2)}<br>
+                        🛣️ Quilometragem: <strong style="color:var(--accent);">${lancamentoDoDia.km} km</strong><br>
+                        📊 Eficiência: <strong style="color:var(--green);">R$ ${lancamentoDoDia.eficiencia} / km</strong><br>
+                        💵 Lucro Líquido: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}</strong><br>
+                        ⭐ Avaliação: <span class="badge-obs ${lancamentoDoDia.obs === 'RUIM' ? 'badge-ruim' : (lancamentoDoDia.obs === 'MÉDIO' ? 'badge-medio' : 'badge-excelente')}">${lancamentoDoDia.obs}</span>
+                    `;
+                }
             } else {
                 corpo.innerHTML = `Nenhum lançamento registrado neste dia.`;
             }
@@ -2982,7 +3339,7 @@
         }
 
         function exportarBackup() {
-            const dados = { config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+            const dados = { modoRegimeAtivo, pendenteFixo, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
             const a = document.createElement('a');
             a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados));
             a.download = "backup_motoboy_elite.json";
@@ -2998,6 +3355,8 @@
             reader.onload = function(e) {
                 try {
                     const c = JSON.parse(e.target.result);
+                    if(c.modoRegimeAtivo) modoRegimeAtivo = c.modoRegimeAtivo;
+                    if(c.pendenteFixo) pendenteFixo = c.pendenteFixo;
                     if(c.config) config = c.config;
                     if(c.gastosMensais) gastosMensais = c.gastosMensais;
                     if(Array.isArray(c.carteiraPatrimonio)) carteiraPatrimonio = c.carteiraPatrimonio;
