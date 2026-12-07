@@ -304,9 +304,17 @@
             margin-bottom: 10px;
         }
         .fuel-litros-big {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: 900;
             color: var(--green);
+        }
+
+        .fuel-base-box {
+            background: #0c0c0f;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 10px;
         }
 
         .caixinha-grid {
@@ -486,7 +494,7 @@
 
             <div id="vitrine-descricao" style="font-size: 11px; color: #d4d4d8; text-align: left; background: #0c0c0f; border: 1px solid var(--border-color); padding: 12px; border-radius: 12px; margin-bottom: 12px; line-height: 1.5;">
                 ✅ Controle diário por KM para 99 e Uber.<br>
-                ✅ Abastecimento inteligente por litro exato em Gerenciar.<br>
+                ✅ Abastecimento por litro a partir do KM de tanque cheio.<br>
                 ✅ Modo Salário Fixo separando caixinhas, sua parte do mês e sobra.<br>
                 ✅ Cofres, contas, calendário e carteira de investimentos.
             </div>
@@ -566,7 +574,7 @@
             <button onclick="fazerLogout()" style="background: rgba(239, 68, 68, 0.14); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); padding: 6px 11px; font-size: 9px; border-radius: 999px; cursor: pointer; font-weight: 800; text-transform: uppercase;">Sair</button>
         </header>
 
-        <!-- ABA LANÇAR (LIMPA) -->
+        <!-- ABA LANÇAR -->
         <div id="diario" class="container active">
             <div class="card">
                 <div class="chave-modo-box">
@@ -788,64 +796,69 @@
                     <span class="pill-tag pill-green" id="badge-media-abast">MÉDIA: 28,0 KM/L</span>
                 </div>
 
+                <!-- 1. CADASTRO / BASE DO TANQUE CHEIO -->
+                <div class="fuel-base-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <span style="font-size:9.5px; font-weight:800; color:#93c5fd; text-transform:uppercase;">1. Base de Tanque Cheio</span>
+                        <span style="font-size:9px; color:var(--text-muted);" id="fuel-status-cheio">Sem base salva</span>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label>KM do Último Cheio</label>
+                            <input type="number" id="fuel_km_cheio" step="0.1" placeholder="Ex: 4500" oninput="calcularAbastecimentoLitros()">
+                        </div>
+                        <div>
+                            <label>Média Consumo (KM/L)</label>
+                            <input type="number" id="fuel_media_consumo" step="0.1" placeholder="Ex: 28" oninput="calcularAbastecimentoLitros()">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end;">
+                        <div>
+                            <label>Capacidade Total Tanque (L)</label>
+                            <input type="number" id="fuel_tanque_cap" step="0.1" value="13.6" oninput="calcularAbastecimentoLitros()" style="margin-bottom:0;">
+                        </div>
+                        <button type="button" onclick="salvarBaseTanqueCheio()" style="background:var(--blue-soft); color:#93c5fd; border:1px solid rgba(59,130,246,0.45); padding:10px 12px; border-radius:12px; font-weight:800; font-size:9.5px; text-transform:uppercase; cursor:pointer; white-space:nowrap;">
+                            💾 Salvar Cheio
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. RESULTADO: QUANTOS LITROS PEDIR AGORA -->
                 <div class="fuel-destaque">
-                    <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Peça na bomba para completar sem transbordar:</div>
+                    <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">2. Peça na bomba para completar:</div>
                     <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px;">
-                        <span class="fuel-litros-big" id="fuel-litros-pedir">0 Litros</span>
-                        <strong style="color: var(--accent); font-size: 13px;" id="fuel-valor-estimado">R$ 0,00</strong>
+                        <span class="fuel-litros-big" id="fuel-litros-pedir">0,0 Litros</span>
+                        <span style="font-size: 10.5px; font-weight: 800; color: var(--accent);" id="fuel-km-rodados-badge">0,0 km rodados</span>
                     </div>
                     <div style="font-size: 9.5px; color: #d4d4d8; margin-top: 5px; line-height: 1.4;" id="fuel-detalhe-calculo">
-                        Informe os KM rodados desde o último cheio e o preço do litro.
+                        Cadastre o KM do tanque cheio e informe o KM atual quando for abastecer.
                     </div>
                 </div>
 
+                <label>3. KM Atual no Painel (quando for abastecer)</label>
+                <input type="number" id="fuel_km_atual" step="0.1" placeholder="Ex: 4696" oninput="calcularAbastecimentoLitros()">
+
+                <!-- 4. DEPOIS DE ABASTECER: INFORMAR VALOR QUE DEU (E LITROS) -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
-                        <label>KM desde último cheio</label>
-                        <input type="number" id="fuel_km_rodados" step="0.1" placeholder="Ex: 195" oninput="calcularAbastecimentoLitros()">
+                        <label>Litros Pedidos / Abast.</label>
+                        <input type="number" id="fuel_litros_abastecidos" step="0.01" placeholder="Ex: 7.0" oninput="marcarLitrosEditado()">
                     </div>
                     <div>
-                        <label>Preço do Litro (R$)</label>
-                        <input type="number" id="fuel_preco_litro" step="0.01" placeholder="5.89" oninput="calcularAbastecimentoLitros()">
+                        <label>Valor que Deu (R$)</label>
+                        <input type="number" id="fuel_valor_pago" step="0.01" placeholder="Ex: 41.23" oninput="calcularPrecoPorLitroPago()">
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div>
-                        <label>Tanque Total (L)</label>
-                        <input type="number" id="fuel_tanque_cap" step="0.1" value="13.6" oninput="calcularAbastecimentoLitros()">
-                    </div>
-                    <div>
-                        <label>Base de Média</label>
-                        <select id="fuel_base_media" onchange="calcularAbastecimentoLitros()">
-                            <option value="config">Ajustes / Segurança (28 km/L)</option>
-                            <option value="historico">Média Real do Histórico</option>
-                        </select>
-                    </div>
-                </div>
-
-                <label>Atalho por Nível no Painel (opcional se não souber o KM)</label>
-                <select id="fuel_nivel_atalho" onchange="aplicarAtalhoNivelTanque()">
-                    <option value="">-- Usar KM digitado acima --</option>
-                    <option value="0.25">1/4 restante (~75% gasto)</option>
-                    <option value="0.50">Meio tanque (~50% gasto)</option>
-                    <option value="0.75">3/4 restante (~25% gasto)</option>
-                    <option value="reserva">Reserva acesa (~9,5 L gastos)</option>
-                </select>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div>
-                        <label>Litros Abastecidos</label>
-                        <input type="number" id="fuel_litros_abastecidos" step="0.01" placeholder="Ex: 7" oninput="atualizarPreviewRegistroAbast()">
-                    </div>
-                    <div>
-                        <label>KM Atual Painel (Opc.)</label>
-                        <input type="number" id="fuel_km_odometro" step="0.1" placeholder="Ex: 4520">
-                    </div>
-                </div>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#0c0c0f; padding:9px 10px; border-radius:12px; border:1px solid var(--border-color); margin-bottom:10px;">
+                    <input type="checkbox" id="fuel_completou_tanque" checked style="width:16px; height:16px; accent-color:var(--green); margin:0;">
+                    <span style="font-size:10px; color:#fff; font-weight:700;">Completei o tanque (usar KM atual como novo KM cheio)</span>
+                </label>
 
                 <button class="btn-add" style="background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.45);" onclick="registrarAbastecimento()">
-                    ⛽ SALVAR ABASTECIMENTO NO HISTÓRICO
+                    ⛽ SALVAR ABASTECIMENTO
                 </button>
 
                 <div id="fuel-historico-lista" style="margin-top: 10px; font-size: 10px; color: var(--text-muted);"></div>
@@ -1105,7 +1118,7 @@
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div><label>Km / Litro</label><input type="number" id="cfg_km_litro" step="0.1" placeholder="28" oninput="calcularAbastecimentoLitros()"></div>
-                    <div><label>Preço Litro (R$)</label><input type="number" id="cfg_preco_litro" step="0.01" placeholder="5.89" oninput="sincronizarPrecoLitroConfig()"></div>
+                    <div><label>Preço Litro (R$)</label><input type="number" id="cfg_preco_litro" step="0.01" placeholder="5.89" oninput="calcularAbastecimentoLitros()"></div>
                 </div>
                 <label>Média KM por Mês</label>
                 <input type="number" id="cfg_km_mes" step="1" value="2860" oninput="atualizarPreviewConfig()">
@@ -1188,7 +1201,12 @@
             abatidos: {}
         };
 
-        // Histórico de abastecimentos por litro exato
+        // Base de tanque cheio + histórico de abastecimentos
+        let baseTanqueCheio = {
+            kmCheio: null,
+            mediaKmL: 28,
+            capacidadeL: 13.6
+        };
         let abastecimentos = [];
 
         let config = {
@@ -1220,135 +1238,163 @@
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
-        /* ================= ABASTECIMENTO POR LITRO EXATO ================= */
-        function obterMediaHistoricoAbast() {
-            const validos = abastecimentos.filter(a => parseFloat(a.kmRodados) > 0 && parseFloat(a.litros) > 0);
-            if (!validos.length) return null;
-            const totalKm = validos.reduce((acc, a) => acc + parseFloat(a.kmRodados), 0);
-            const totalLitros = validos.reduce((acc, a) => acc + parseFloat(a.litros), 0);
-            return totalLitros > 0 ? Number((totalKm / totalLitros).toFixed(2)) : null;
-        }
+        /* ================= ABASTECER POR LITRO EXATO (TANQUE CHEIO -> KM ATUAL -> LITROS -> VALOR) ================= */
+        function sincronizarCamposBaseTanque() {
+            const elKmCheio = document.getElementById('fuel_km_cheio');
+            const elMedia = document.getElementById('fuel_media_consumo');
+            const elCap = document.getElementById('fuel_tanque_cap');
+            const elStatus = document.getElementById('fuel-status-cheio');
 
-        function obterMediaAtivaAbast() {
-            const base = document.getElementById('fuel_base_media')?.value || 'config';
-            const mediaConfig = parseFloat(config.kmLitro) || 28;
-            if (base === 'historico') {
-                const hist = obterMediaHistoricoAbast();
-                return hist || mediaConfig;
+            if (elKmCheio && baseTanqueCheio.kmCheio !== null && baseTanqueCheio.kmCheio !== undefined && elKmCheio.value === '') {
+                elKmCheio.value = baseTanqueCheio.kmCheio;
             }
-            return mediaConfig;
-        }
-
-        function sincronizarPrecoLitroConfig() {
-            const cfgPreco = parseFloat(document.getElementById('cfg_preco_litro')?.value);
-            const fuelPreco = document.getElementById('fuel_preco_litro');
-            if (fuelPreco && !isNaN(cfgPreco) && cfgPreco > 0 && !fuelPreco.dataset.manual) {
-                fuelPreco.value = cfgPreco.toFixed(2);
+            if (elMedia && elMedia.value === '') {
+                elMedia.value = baseTanqueCheio.mediaKmL || config.kmLitro || 28;
             }
-            calcularAbastecimentoLitros();
+            if (elCap && baseTanqueCheio.capacidadeL && elCap.value === '13.6') {
+                elCap.value = baseTanqueCheio.capacidadeL;
+            }
+            if (elStatus) {
+                elStatus.innerText = (baseTanqueCheio.kmCheio !== null && baseTanqueCheio.kmCheio !== undefined)
+                    ? `Cheio em: ${Number(baseTanqueCheio.kmCheio).toFixed(1)} km`
+                    : 'Sem base salva';
+            }
         }
 
-        function aplicarAtalhoNivelTanque() {
-            const nivel = document.getElementById('fuel_nivel_atalho')?.value;
+        function salvarBaseTanqueCheio() {
+            const kmCheio = parseFloat(document.getElementById('fuel_km_cheio')?.value);
+            const media = parseFloat(document.getElementById('fuel_media_consumo')?.value) || parseFloat(config.kmLitro) || 28;
             const cap = parseFloat(document.getElementById('fuel_tanque_cap')?.value) || 13.6;
-            const media = obterMediaAtivaAbast();
-            const kmInput = document.getElementById('fuel_km_rodados');
-            if (!nivel || !kmInput) {
-                calcularAbastecimentoLitros();
+
+            if (isNaN(kmCheio) || kmCheio < 0) {
+                alert('Informe o KM do tanque cheio.');
                 return;
             }
-            let litrosGastosEst = 0;
-            if (nivel === 'reserva') {
-                litrosGastosEst = Math.max(0, cap - 4.1);
-            } else {
-                const fracRestante = parseFloat(nivel) || 0;
-                litrosGastosEst = cap * (1 - fracRestante);
-            }
-            kmInput.value = (litrosGastosEst * media).toFixed(1);
+
+            baseTanqueCheio = {
+                kmCheio: Number(kmCheio.toFixed(1)),
+                mediaKmL: Number(media.toFixed(1)),
+                capacidadeL: Number(cap.toFixed(1))
+            };
+            config.kmLitro = baseTanqueCheio.mediaKmL;
+
+            salvarNoFirebase();
+            sincronizarCamposBaseTanque();
             calcularAbastecimentoLitros();
+            alert(`Base salva! Tanque cheio em ${baseTanqueCheio.kmCheio.toFixed(1)} km (${baseTanqueCheio.mediaKmL.toFixed(1)} km/L).`);
         }
 
         function calcularAbastecimentoLitros() {
-            const media = obterMediaAtivaAbast();
-            const cap = Math.max(1, parseFloat(document.getElementById('fuel_tanque_cap')?.value) || 13.6);
-            const kmRodados = Math.max(0, parseFloat(document.getElementById('fuel_km_rodados')?.value) || 0);
-            const precoLitroInput = document.getElementById('fuel_preco_litro');
-            if (precoLitroInput && precoLitroInput.value) precoLitroInput.dataset.manual = "1";
-            const precoLitro = parseFloat(precoLitroInput?.value) || parseFloat(config.precoLitro) || 5.89;
+            const kmCheioRaw = parseFloat(document.getElementById('fuel_km_cheio')?.value);
+            const kmCheio = !isNaN(kmCheioRaw) ? kmCheioRaw : (baseTanqueCheio.kmCheio ?? null);
+            const media = parseFloat(document.getElementById('fuel_media_consumo')?.value) || parseFloat(baseTanqueCheio.mediaKmL) || parseFloat(config.kmLitro) || 28;
+            const cap = Math.max(1, parseFloat(document.getElementById('fuel_tanque_cap')?.value) || parseFloat(baseTanqueCheio.capacidadeL) || 13.6);
+            const kmAtualRaw = parseFloat(document.getElementById('fuel_km_atual')?.value);
 
             const badge = document.getElementById('badge-media-abast');
             if (badge) badge.innerText = `MÉDIA: ${media.toFixed(1)} KM/L`;
 
-            const litrosGastos = kmRodados / media;
-            const espacoLivreSeguro = Math.max(0, cap - litrosGastos - 0.3);
-            const litrosPedir = Math.max(0, Math.floor(espacoLivreSeguro));
-            const valorEstimado = litrosPedir * precoLitro;
-
-            const elLitros = document.getElementById('fuel-litros-pedir');
-            const elValor = document.getElementById('fuel-valor-estimado');
+            const elLitrosPedir = document.getElementById('fuel-litros-pedir');
+            const elKmBadge = document.getElementById('fuel-km-rodados-badge');
             const elDetalhe = document.getElementById('fuel-detalhe-calculo');
-            const inputLitrosAbast = document.getElementById('fuel_litros_abastecidos');
+            const elLitrosAbast = document.getElementById('fuel_litros_abastecidos');
 
-            if (elLitros) elLitros.innerText = `${litrosPedir} ${litrosPedir === 1 ? 'Litro' : 'Litros'}`;
-            if (elValor) elValor.innerText = `R$ ${valorEstimado.toFixed(2)}`;
-            if (elDetalhe) {
-                if (kmRodados <= 0) {
-                    elDetalhe.innerText = `Tanque: ${cap.toFixed(1)} L · Média: ${media.toFixed(1)} km/L · Preço: R$ ${precoLitro.toFixed(2)}/L.`;
-                } else {
-                    elDetalhe.innerHTML = `Consumido: <strong>${litrosGastos.toFixed(2)} L</strong> · Espaço p/ completar: <strong>${Math.max(0, cap - litrosGastos).toFixed(2)} L</strong> · Pedir <strong>${litrosPedir} L</strong> evita corte/transbordo.`;
+            if (kmCheio === null || isNaN(kmAtualRaw)) {
+                if (elLitrosPedir) elLitrosPedir.innerText = '0,0 Litros';
+                if (elKmBadge) elKmBadge.innerText = '0,0 km rodados';
+                if (elDetalhe) {
+                    elDetalhe.innerText = kmCheio === null
+                        ? 'Cadastre o KM do último tanque cheio e digite o KM atual.'
+                        : `Tanque cheio salvo em ${kmCheio.toFixed(1)} km. Digite o KM atual para saber quantos litros pedir.`;
                 }
+                renderHistoricoAbastecimentos();
+                return;
             }
-            if (inputLitrosAbast && !inputLitrosAbast.dataset.editado && litrosPedir > 0) {
-                inputLitrosAbast.value = litrosPedir;
+
+            const kmRodados = Math.max(0, kmAtualRaw - kmCheio);
+            const litrosConsumidos = kmRodados / media;
+            const litrosPedir = Number(Math.min(cap, litrosConsumidos).toFixed(1));
+
+            if (elLitrosPedir) elLitrosPedir.innerText = `${litrosPedir.toFixed(1)} ${litrosPedir === 1 ? 'Litro' : 'Litros'}`;
+            if (elKmBadge) elKmBadge.innerText = `${kmRodados.toFixed(1)} km rodados`;
+            if (elDetalhe) {
+                elDetalhe.innerHTML = `De <strong>${kmCheio.toFixed(1)} km</strong> até <strong>${kmAtualRaw.toFixed(1)} km</strong> (${kmRodados.toFixed(1)} km ÷ ${media.toFixed(1)} km/L) → pedir <strong>${litrosPedir.toFixed(1)} L</strong>.`;
+            }
+
+            if (elLitrosAbast && !elLitrosAbast.dataset.editado && litrosPedir > 0) {
+                elLitrosAbast.value = litrosPedir.toFixed(1);
+                calcularPrecoPorLitroPago();
             }
 
             renderHistoricoAbastecimentos();
         }
 
-        function atualizarPreviewRegistroAbast() {
+        function marcarLitrosEditado() {
             const el = document.getElementById('fuel_litros_abastecidos');
             if (el) el.dataset.editado = "1";
+            calcularPrecoPorLitroPago();
+        }
+
+        function calcularPrecoPorLitroPago() {
+            const litros = parseFloat(document.getElementById('fuel_litros_abastecidos')?.value) || 0;
+            const valorPago = parseFloat(document.getElementById('fuel_valor_pago')?.value) || 0;
+            if (litros > 0 && valorPago > 0) {
+                config.precoLitro = Number((valorPago / litros).toFixed(2));
+            }
         }
 
         function registrarAbastecimento() {
-            const litros = parseFloat(document.getElementById('fuel_litros_abastecidos')?.value) || 0;
-            const kmRodados = parseFloat(document.getElementById('fuel_km_rodados')?.value) || 0;
-            const precoLitro = parseFloat(document.getElementById('fuel_preco_litro')?.value) || parseFloat(config.precoLitro) || 5.89;
-            const kmOdometro = parseFloat(document.getElementById('fuel_km_odometro')?.value) || 0;
+            const kmCheioRaw = parseFloat(document.getElementById('fuel_km_cheio')?.value);
+            const kmCheio = !isNaN(kmCheioRaw) ? kmCheioRaw : (baseTanqueCheio.kmCheio ?? 0);
+            const kmAtualRaw = parseFloat(document.getElementById('fuel_km_atual')?.value);
+            const kmRodados = !isNaN(kmAtualRaw) ? Math.max(0, Number((kmAtualRaw - kmCheio).toFixed(1))) : 0;
 
-            if (litros <= 0) {
-                alert('Informe quantos litros foram abastecidos.');
+            const litros = parseFloat(document.getElementById('fuel_litros_abastecidos')?.value) || 0;
+            const valorPago = parseFloat(document.getElementById('fuel_valor_pago')?.value) || 0;
+            const completou = document.getElementById('fuel_completou_tanque')?.checked !== false;
+
+            if (litros <= 0 && valorPago <= 0) {
+                alert('Informe os litros abastecidos ou o valor que deu em R$.');
                 return;
             }
 
-            const valorTotal = Number((litros * precoLitro).toFixed(2));
-            const mediaTrecho = (kmRodados > 0 && litros > 0) ? Number((kmRodados / litros).toFixed(2)) : null;
+            const mediaInformada = parseFloat(document.getElementById('fuel_media_consumo')?.value) || parseFloat(config.kmLitro) || 28;
+            const capInformada = parseFloat(document.getElementById('fuel_tanque_cap')?.value) || 13.6;
+            const litrosFinais = litros > 0 ? Number(litros.toFixed(2)) : Number((valorPago / (parseFloat(config.precoLitro) || 5.89)).toFixed(2));
+            const precoLitroCalculado = (valorPago > 0 && litrosFinais > 0) ? Number((valorPago / litrosFinais).toFixed(2)) : (parseFloat(config.precoLitro) || 5.89);
 
             abastecimentos.unshift({
                 id: Date.now(),
                 data: new Date().toLocaleDateString('pt-BR'),
-                litros: Number(litros.toFixed(2)),
-                precoLitro: Number(precoLitro.toFixed(2)),
-                valorTotal,
-                kmRodados: Number(kmRodados.toFixed(1)),
-                kmOdometro: kmOdometro > 0 ? kmOdometro : null,
-                mediaTrecho
+                kmCheioAnterior: Number(kmCheio.toFixed(1)),
+                kmAtual: !isNaN(kmAtualRaw) ? Number(kmAtualRaw.toFixed(1)) : null,
+                kmRodados,
+                litros: litrosFinais,
+                valorPago: Number(valorPago.toFixed(2)),
+                precoLitro: precoLitroCalculado
             });
 
-            if (precoLitro > 0) config.precoLitro = precoLitro;
+            if (precoLitroCalculado > 0) config.precoLitro = precoLitroCalculado;
 
+            if (completou && !isNaN(kmAtualRaw) && kmAtualRaw > 0) {
+                baseTanqueCheio = {
+                    kmCheio: Number(kmAtualRaw.toFixed(1)),
+                    mediaKmL: Number(mediaInformada.toFixed(1)),
+                    capacidadeL: Number(capInformada.toFixed(1))
+                };
+            }
+
+            const elKmAtual = document.getElementById('fuel_km_atual');
             const elLitros = document.getElementById('fuel_litros_abastecidos');
-            const elKm = document.getElementById('fuel_km_rodados');
-            const elOdo = document.getElementById('fuel_km_odometro');
-            const elNivel = document.getElementById('fuel_nivel_atalho');
+            const elValor = document.getElementById('fuel_valor_pago');
+            if (elKmAtual) elKmAtual.value = '';
             if (elLitros) { elLitros.value = ''; delete elLitros.dataset.editado; }
-            if (elKm) elKm.value = '';
-            if (elOdo) elOdo.value = '';
-            if (elNivel) elNivel.value = '';
+            if (elValor) elValor.value = '';
 
             salvarNoFirebase();
+            sincronizarCamposBaseTanque();
             calcularAbastecimentoLitros();
-            alert(`Abastecimento salvo: ${litros.toFixed(2)} L (R$ ${valorTotal.toFixed(2)})${mediaTrecho ? ` · Média: ${mediaTrecho.toFixed(1)} km/L` : ''}.`);
+            alert(`Abastecimento salvo! ${litrosFinais.toFixed(2)} L · R$ ${valorPago.toFixed(2)}${completou && !isNaN(kmAtualRaw) ? ` · Novo KM cheio: ${kmAtualRaw.toFixed(1)} km` : ''}.`);
         }
 
         function excluirAbastecimento(id) {
@@ -1360,25 +1406,19 @@
         function renderHistoricoAbastecimentos() {
             const box = document.getElementById('fuel-historico-lista');
             if (!box) return;
-            const mediaHist = obterMediaHistoricoAbast();
-            const resumoHist = mediaHist ? `<div style="margin-bottom:6px; color:var(--green); font-weight:700;">📈 Média real no histórico: ${mediaHist.toFixed(2)} km/L (${abastecimentos.length} registro(s))</div>` : '';
-
             if (!abastecimentos.length) {
-                box.innerHTML = `${resumoHist}<div>Sem abastecimentos salvos ainda.</div>`;
+                box.innerHTML = `<div>Sem abastecimentos salvos ainda.</div>`;
                 return;
             }
-
-            const linhas = abastecimentos.slice(0, 4).map(a => `
+            box.innerHTML = abastecimentos.slice(0, 4).map(a => `
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#09090b; border:1px solid var(--border-color); border-radius:10px; padding:6px 8px; margin-bottom:5px;">
                     <div>
-                        <strong style="color:#fff;">${a.data}</strong> · <strong style="color:var(--green);">${a.litros} L</strong> · R$ ${Number(a.valorTotal || 0).toFixed(2)}
-                        ${a.mediaTrecho ? `<span style="color:var(--accent);">(${a.mediaTrecho} km/L)</span>` : ''}
+                        <strong style="color:#fff;">${a.data}</strong> · <strong style="color:var(--green);">${Number(a.litros || 0).toFixed(1)} L</strong> · <strong style="color:var(--accent);">R$ ${Number(a.valorPago || 0).toFixed(2)}</strong>
+                        ${a.kmRodados > 0 ? `<span style="color:var(--text-muted);">(${a.kmRodados} km)</span>` : ''}
                     </div>
                     <button class="btn-del" onclick="excluirAbastecimento(${a.id})" style="width:20px; height:20px; font-size:9px;">✕</button>
                 </div>
             `).join('');
-
-            box.innerHTML = resumoHist + linhas;
         }
 
         /* ================= SALÁRIO FIXO ================= */
@@ -1914,7 +1954,7 @@
                 auth.signOut().then(() => {
                     auth.createUserWithEmailAndPassword(email, senha).then((cred) => {
                         firebase.database().ref(`usuarios_elite/${cred.user.uid}`).set({
-                            modoRegimeAtivo, pendenteFixo, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
+                            modoRegimeAtivo, pendenteFixo, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
                         });
                         alert('Conta criada com sucesso!');
                     }).catch(err => alert('Erro: ' + err.message));
@@ -1959,6 +1999,9 @@
                         if (!pendenteFixo.itens) pendenteFixo.itens = {};
                         if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
                     }
+                    if (data.baseTanqueCheio && typeof data.baseTanqueCheio === 'object') {
+                        baseTanqueCheio = { ...baseTanqueCheio, ...data.baseTanqueCheio };
+                    }
                     if (Array.isArray(data.abastecimentos)) abastecimentos = data.abastecimentos;
                     if (data.config) config = data.config;
                     if (data.gastosMensais) gastosMensais = data.gastosMensais;
@@ -1988,6 +2031,7 @@
                     }
                 }
                 carregarConfigNaTela();
+                sincronizarCamposBaseTanque();
                 renderPainelGastos();
                 renderTable();
                 renderGerenciador();
@@ -2004,7 +2048,7 @@
                 const rascunhoAtual = obterEstadoRascunhoAtual();
                 const temRascunho = ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','km_dia','fixo_salario','fixo_vt','fixo_va','fixo_extras','fixo_descontos']
                     .some(k => String(rascunhoAtual[k] || '').trim() !== '');
-                const payload = { modoRegimeAtivo, pendenteFixo, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+                const payload = { modoRegimeAtivo, pendenteFixo, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
                 if (temRascunho) payload.rascunhoLancamento = rascunhoAtual;
                 dbRef.update(payload);
             }
@@ -2061,11 +2105,6 @@
             document.getElementById('cfg_meta_uber').value = config.metaUber || 0;
             document.getElementById('cfg_meta_99').value = config.meta99 || 0;
             document.getElementById('cfg_periodo_meta').value = config.periodoMeta || "mensal";
-
-            const fuelPreco = document.getElementById('fuel_preco_litro');
-            if (fuelPreco && !fuelPreco.value && config.precoLitro) {
-                fuelPreco.value = Number(config.precoLitro).toFixed(2);
-            }
 
             const icone = config.tipoVeiculo === 'Carro' ? '🚗' : '🏍️';
             const lblTopo = document.getElementById('label-moto-topo');
@@ -2139,6 +2178,7 @@
             config.metaUber = parseFloat(document.getElementById('cfg_meta_uber').value) || 0;
             config.meta99 = parseFloat(document.getElementById('cfg_meta_99').value) || 0;
             config.periodoMeta = document.getElementById('cfg_periodo_meta').value;
+            baseTanqueCheio.mediaKmL = config.kmLitro;
             salvarNoFirebase();
             alert('Configurações salvas!');
             trocarTab('diario');
@@ -2160,6 +2200,7 @@
             if (tabId === 'gerenciar') {
                 document.getElementById('conta_mes_inicio').value = mesAtualNav;
                 document.getElementById('conta_ano_inicio').value = anoAtualNav;
+                sincronizarCamposBaseTanque();
                 renderGerenciador();
                 calcularAbastecimentoLitros();
             }
@@ -3073,7 +3114,7 @@
         }
 
         function exportarBackup() {
-            const dados = { modoRegimeAtivo, pendenteFixo, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+            const dados = { modoRegimeAtivo, pendenteFixo, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
             const a = document.createElement('a');
             a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados));
             a.download = "backup_controle_financeiro.json";
@@ -3091,6 +3132,7 @@
                     const c = JSON.parse(e.target.result);
                     if (c.modoRegimeAtivo) modoRegimeAtivo = c.modoRegimeAtivo;
                     if (c.pendenteFixo) pendenteFixo = c.pendenteFixo;
+                    if (c.baseTanqueCheio) baseTanqueCheio = c.baseTanqueCheio;
                     if (Array.isArray(c.abastecimentos)) abastecimentos = c.abastecimentos;
                     if (c.config) config = c.config;
                     if (c.gastosMensais) gastosMensais = c.gastosMensais;
