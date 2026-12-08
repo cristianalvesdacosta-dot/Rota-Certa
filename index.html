@@ -288,6 +288,35 @@
         .summary-cell span { font-size: 8px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
         .summary-cell strong { font-size: 11.5px; font-weight: 800; }
 
+        .split-preview-box {
+            background: #0c0c0f;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .split-preview-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .split-preview-pct {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .split-preview-pct input {
+            width: 66px !important;
+            margin: 0 !important;
+            padding: 5px 8px !important;
+            font-size: 12px !important;
+            font-weight: 800;
+            text-align: center;
+            color: var(--accent) !important;
+        }
+
         .bloco-plataforma {
             background: var(--bg-elevated); border: 1px solid var(--border-color);
             padding: 12px; border-radius: 16px; margin-top: 10px;
@@ -494,8 +523,8 @@
 
             <div id="vitrine-descricao" style="font-size: 11px; color: #d4d4d8; text-align: left; background: #0c0c0f; border: 1px solid var(--border-color); padding: 12px; border-radius: 12px; margin-bottom: 12px; line-height: 1.5;">
                 ✅ Controle diário por KM para 99 e Uber.<br>
+                ✅ Separação automática do lucro: fatia de investimento vs. seu dia a dia.<br>
                 ✅ Abastecimento por litro a partir do KM de tanque cheio.<br>
-                ✅ Modo Salário Fixo separando caixinhas, sua parte do mês e sobra.<br>
                 ✅ Cofres, contas, calendário e carteira de investimentos.
             </div>
 
@@ -606,7 +635,38 @@
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div><label>Total do Dia (R$)</label><input type="number" id="bruto" step="0.01" placeholder="0,00" readonly style="color: var(--accent); background: #070709; font-weight: 800;"></div>
-                        <div><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km" oninput="salvarRascunhoLancamento()"></div>
+                        <div><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km" oninput="onInputRascunho()"></div>
+                    </div>
+
+                    <!-- PRÉVIA NA HORA DO LUCRO -> CAIXINHA DE INVESTIMENTO vs. SEU DIA A DIA -->
+                    <div class="split-preview-box">
+                        <div class="split-preview-head">
+                            <span style="font-size:9px; font-weight:800; color:var(--green); text-transform:uppercase;">💎 Divisão do Lucro Líquido</span>
+                            <div class="split-preview-pct">
+                                <span style="font-size:8.5px; color:var(--text-muted); font-weight:700;">% INVEST.:</span>
+                                <input type="number" id="lanc_pct_invest" min="0" max="95" step="1" value="35" oninput="atualizarPreviaDivisaoLucro()">
+                            </div>
+                        </div>
+                        <div class="divisao-fixo-grid" style="margin-bottom:6px;">
+                            <div class="divisao-fixo-card">
+                                <span>Lucro Líquido</span>
+                                <strong id="prev-lanc-lucro" style="color:#fff;">R$ 0,00</strong>
+                            </div>
+                            <div class="divisao-fixo-card">
+                                <span>P/ Caixinha Invest.</span>
+                                <strong id="prev-lanc-invest" style="color:var(--accent);">R$ 0,00</strong>
+                            </div>
+                            <div class="divisao-fixo-card">
+                                <span>Seu Dia a Dia</span>
+                                <strong id="prev-lanc-pessoal" style="color:var(--green);">R$ 0,00</strong>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:9px; color:var(--text-muted);">
+                            <span>Acumulado p/ fim de semana: <strong style="color:var(--accent);" id="acumulado-semana-invest-txt">R$ 0,00</strong></span>
+                            <button type="button" onclick="enviarAcumuladoSemanaParaAporte()" style="background:var(--green-soft); color:var(--green); border:1px solid rgba(34,197,94,0.4); padding:4px 8px; border-radius:8px; font-weight:800; font-size:8.5px; text-transform:uppercase; cursor:pointer;">
+                                Ir p/ Aporte →
+                            </button>
+                        </div>
                     </div>
 
                     <label>Avaliação do Dia</label>
@@ -673,16 +733,16 @@
 
                 <div class="summary-strip">
                     <div class="summary-cell">
-                        <span id="lbl-card-1">Eficiência</span>
-                        <strong id="res-eficiencia" style="color:var(--green);">R$ 0,00 / km</strong>
+                        <span id="lbl-card-1">Seu Dia a Dia</span>
+                        <strong id="res-eficiencia" style="color:var(--green);">R$ 0,00</strong>
                     </div>
                     <div class="summary-cell">
-                        <span id="lbl-card-2">Lucro / Parte</span>
-                        <strong id="res-lucro-dia" style="color:var(--green);">R$ 0,00</strong>
+                        <span id="lbl-card-2">P/ Investir (Sem.)</span>
+                        <strong id="res-lucro-dia" style="color:var(--accent);">R$ 0,00</strong>
                     </div>
                     <div class="summary-cell">
                         <span id="lbl-card-3">P/ Cofres</span>
-                        <strong id="res-total-caixinhas-geral" style="color:var(--accent);">R$ 0,00</strong>
+                        <strong id="res-total-caixinhas-geral" style="color:var(--green);">R$ 0,00</strong>
                     </div>
                 </div>
 
@@ -796,7 +856,6 @@
                     <span class="pill-tag pill-green" id="badge-media-abast">MÉDIA: 28,0 KM/L</span>
                 </div>
 
-                <!-- 1. CADASTRO / BASE DO TANQUE CHEIO -->
                 <div class="fuel-base-box">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                         <span style="font-size:9.5px; font-weight:800; color:#93c5fd; text-transform:uppercase;">1. Base de Tanque Cheio</span>
@@ -825,7 +884,6 @@
                     </div>
                 </div>
 
-                <!-- 2. RESULTADO: QUANTOS LITROS PEDIR AGORA -->
                 <div class="fuel-destaque">
                     <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">2. Peça na bomba para completar:</div>
                     <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px;">
@@ -840,7 +898,6 @@
                 <label>3. KM Atual no Painel (quando for abastecer)</label>
                 <input type="number" id="fuel_km_atual" step="0.1" placeholder="Ex: 4696" oninput="calcularAbastecimentoLitros()">
 
-                <!-- 4. DEPOIS DE ABASTECER: INFORMAR VALOR QUE DEU (E LITROS) -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
                         <label>Litros Pedidos / Abast.</label>
@@ -990,33 +1047,35 @@
 
         <!-- ABA PATRIMÔNIO -->
         <div id="patrimonio" class="container">
-            <!-- MOTOR INTELIGENTE META 2027 (LUCRO LÍQUIDO COM SOBRA P/ DIA A DIA + NÚMERO MÁGICO) -->
             <div class="card" id="bloco-meta-2027-inteligente">
                 <div class="section-head">
-                    <span class="section-title" style="color: var(--green);">🧠 MOTOR META 2027 (LUCRO + NÚMERO MÁGICO)</span>
+                    <span class="section-title" style="color: var(--green);">🧠 MOTOR META 2027 (CAIXINHA SEMANAL + FIIs)</span>
                     <span class="pill-tag pill-amber" id="badge-fase-meta-2027">FASE 1 · BASE 10</span>
                 </div>
                 <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.45;" id="status-fase-meta-2027">
-                    Calculando Número Mágico e fatia do lucro líquido...
+                    Calculando fatia acumulada da semana e progresso dos FIIs...
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
                     <div>
-                        <label>% do Lucro Líquido p/ Investir</label>
-                        <input type="number" id="cfg_pct_lucro_investir" min="5" max="90" step="5" value="35" oninput="salvarPctLucroInvestir()" style="margin-bottom:0;">
+                        <label>% do Lucro p/ Investir</label>
+                        <input type="number" id="cfg_pct_lucro_investir" min="0" max="95" step="1" value="35" oninput="salvarPctLucroInvestir()" style="margin-bottom:0;">
                     </div>
                     <div class="summary-cell" style="justify-content:center;">
-                        <span>Fica p/ Seu Dia a Dia</span>
-                        <strong id="res-lucro-dia-a-dia" style="color:var(--green);">R$ 0,00</strong>
+                        <span>Acumulado p/ Fim de Semana</span>
+                        <strong id="res-lucro-dia-a-dia" style="color:var(--accent);">R$ 0,00</strong>
                     </div>
                 </div>
 
-                <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+                <div style="display:flex; gap:6px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
                     <button type="button" class="btn-cotacao-mini" style="margin:0; flex:1; background:var(--green-soft); color:var(--green); border-color:rgba(34,197,94,0.45);" onclick="puxarLucroLiquidoParaAporte()">
-                        💵 Puxar Fatia do Lucro
+                        💵 Puxar Acumulado p/ Aporte
                     </button>
-                    <button type="button" class="btn-cotacao-mini" style="margin:0;" onclick="garantirBaseSeisFiisECdi()">
-                        ➕ 6 FIIs + CDI
+                    <button type="button" class="btn-cotacao-mini" style="margin:0;" onclick="garantirBase10ECdi()">
+                        ➕ Base 10 + CDI
+                    </button>
+                    <button type="button" class="btn-cotacao-mini" style="margin:0;" onclick="garantirFase2Fiis()">
+                        ➕ Fase 2
                     </button>
                 </div>
 
@@ -1026,10 +1085,10 @@
             <div class="card">
                 <div class="section-head">
                     <span class="section-title" style="color: var(--accent);">🍕 CARTEIRA & APORTE</span>
-                    <button onclick="atualizarCotacoesCarteira(false)" style="background:var(--green-soft); color:var(--green); border:1px solid rgba(34,197,94,0.4); padding:5px 9px; border-radius:999px; font-size:8.5px; font-weight:800; cursor:pointer; text-transform:uppercase;">🔄 Atualizar</button>
+                    <button onclick="atualizarCotacoesCarteira()" style="background:var(--green-soft); color:var(--green); border:1px solid rgba(34,197,94,0.4); padding:5px 9px; border-radius:999px; font-size:8.5px; font-weight:800; cursor:pointer; text-transform:uppercase;">🔄 Atualizar</button>
                 </div>
                 <span id="pat-status-cotacoes" style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 10px;">
-                    Usa cotações abertas quando disponíveis ou o último valor salvo.
+                    Atualiza as cotações dos ativos cadastrados ao tocar em Atualizar ou Buscar.
                 </span>
 
                 <div class="pizza-bloco">
@@ -1061,7 +1120,7 @@
                 </div>
 
                 <div id="pat-resumo-inteligente" class="ai-card" style="margin-bottom: 0;">
-                    Digite um valor para ver a sugestão de distribuição.
+                    Digite um valor ou puxe o acumulado da semana para ver onde cada real entra.
                 </div>
             </div>
 
@@ -1224,7 +1283,6 @@
 
         let linkPixGlobal = "https://link.mercadopago.com.br";
 
-        // Regime ativo: 'moto' | 'fixo'
         let modoRegimeAtivo = 'moto';
         let pendenteFixo = {
             totalBrutoAcumulado: 0,
@@ -1234,7 +1292,9 @@
             abatidos: {}
         };
 
-        // Base de tanque cheio + histórico de abastecimentos
+        // Acumulado semanal da fatia de investimento separada nos lançamentos diários
+        let acumuladoInvestimentoSemana = 0;
+
         let baseTanqueCheio = {
             kmCheio: null,
             mediaKmL: 28,
@@ -1255,7 +1315,6 @@
 
         let carteiraPatrimonio = [];
         let cotacoesCache = {};
-        let autoQuoteTimer = null;
         let ultimoPlanoAporte = [];
 
         let db = [];
@@ -1271,6 +1330,66 @@
         let contaParaExcluirId = null;
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+        /* ================= DIVISÃO DO LUCRO NA HORA DO LANÇAMENTO ================= */
+        function lerPercentualInvestimentoAtual() {
+            const elLanc = document.getElementById('lanc_pct_invest');
+            const elPat = document.getElementById('cfg_pct_lucro_investir');
+            const raw = elLanc && elLanc.value !== '' ? parseFloat(elLanc.value) : (elPat && elPat.value !== '' ? parseFloat(elPat.value) : parseFloat(config.pctLucroInvestir));
+            if (isNaN(raw)) return 35;
+            return Math.max(0, Math.min(95, raw));
+        }
+
+        function sincronizarPercentualSemTravar(novoPct, origem) {
+            const limpo = Math.max(0, Math.min(95, parseFloat(novoPct) || 0));
+            config.pctLucroInvestir = limpo;
+            const elLanc = document.getElementById('lanc_pct_invest');
+            const elPat = document.getElementById('cfg_pct_lucro_investir');
+            if (origem !== 'lanc' && elLanc && document.activeElement !== elLanc) elLanc.value = limpo;
+            if (origem !== 'pat' && elPat && document.activeElement !== elPat) elPat.value = limpo;
+        }
+
+        function atualizarPreviaDivisaoLucro() {
+            const elLanc = document.getElementById('lanc_pct_invest');
+            if (elLanc && elLanc.value !== '') {
+                sincizarPercentualSemTravar(elLanc.value, 'lanc');
+            }
+            const pct = lerPercentualInvestimentoAtual();
+            const b99 = parseFloat(document.getElementById('bruto_99')?.value) || 0;
+            const bUber = parseFloat(document.getElementById('bruto_uber')?.value) || 0;
+            const km = parseFloat(document.getElementById('km_dia')?.value) || 0;
+
+            let lucroBase = 0;
+            if ((b99 + bUber) > 0 && km > 0) {
+                lucroBase = calcularMetricasLancamento(b99, bUber, km).lucroTotalDia;
+            } else if (db.length > 0 && db[0].tipoRegistro !== 'fixo') {
+                lucroBase = parseFloat(db[0].lucroDia || 0) || 0;
+            }
+
+            const lucroPositivo = Math.max(0, lucroBase);
+            const valorInvest = Number(((lucroPositivo * pct) / 100).toFixed(2));
+            const valorPessoal = Number(Math.max(0, lucroPositivo - valorInvest).toFixed(2));
+
+            const elLuc = document.getElementById('prev-lanc-lucro');
+            const elInv = document.getElementById('prev-lanc-invest');
+            const elPes = document.getElementById('prev-lanc-pessoal');
+            const elSem = document.getElementById('acumulado-semana-invest-txt');
+
+            if (elLuc) elLuc.innerText = `R$ ${lucroPositivo.toFixed(2)}`;
+            if (elInv) elInv.innerText = `R$ ${valorInvest.toFixed(2)}`;
+            if (elPes) elPes.innerText = `R$ ${valorPessoal.toFixed(2)}`;
+            if (elSem) elSem.innerText = `R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}`;
+        }
+
+        function enviarAcumuladoSemanaParaAporte() {
+            const val = Number((parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2));
+            trocarTab('patrimonio');
+            const inputAporte = document.getElementById('pat_valor_aporte_input');
+            if (inputAporte && val > 0) {
+                inputAporte.value = val.toFixed(2);
+            }
+            renderPatrimonio();
+        }
 
         /* ================= ABASTECER POR LITRO EXATO ================= */
         function sincronizarCamposBaseTanque() {
@@ -1428,7 +1547,7 @@
             salvarNoFirebase();
             sincronizarCamposBaseTanque();
             calcularAbastecimentoLitros();
-            alert(`Abastecimento salvo! ${litrosFinais.toFixed(2)} L · R$ ${valorPago.toFixed(2)}${completou && !isNaN(kmAtualRaw) ? ` · Novo KM cheio: ${kmAtualRaw.toFixed(1)} km` : ''}.`);
+            alert(`Abastecimento salvo! ${litrosFinais.toFixed(2)} L · R$ ${valorPago.toFixed(2)}.`);
         }
 
         function excluirAbastecimento(id) {
@@ -1546,7 +1665,6 @@
             const badgeModo = document.getElementById('badge-resumo-modo');
             const lbl1 = document.getElementById('lbl-card-1');
             const lbl2 = document.getElementById('lbl-card-2');
-            const val1 = document.getElementById('res-eficiencia');
 
             if (isFixo) {
                 if (tituloResumo) tituloResumo.innerText = '📊 RESUMO DO SALÁRIO FIXO';
@@ -1556,20 +1674,17 @@
                 }
                 if (lbl1) lbl1.innerText = 'Seu Dia a Dia';
                 if (lbl2) lbl2.innerText = 'Sobra / Livre';
-                if (val1) val1.innerText = `R$ ${(pendenteFixo.partePessoal || 0).toFixed(2)}`;
             } else {
                 if (tituloResumo) tituloResumo.innerText = '📊 RESUMO DO DIA';
                 if (badgeModo) {
                     badgeModo.innerText = 'MOTO / APPS';
                     badgeModo.className = 'pill-tag pill-green';
                 }
-                if (lbl1) lbl1.innerText = 'Eficiência';
-                if (lbl2) lbl2.innerText = 'Lucro Dia';
-                if (val1 && db.length > 0 && db[0].tipoRegistro !== 'fixo') {
-                    val1.innerText = `R$ ${parseFloat(db[0].eficiencia || 0).toFixed(2)} / km`;
-                }
+                if (lbl1) lbl1.innerText = 'Seu Dia a Dia';
+                if (lbl2) lbl2.innerText = 'P/ Investir (Sem.)';
             }
 
+            atualizarPreviaDivisaoLucro();
             atualizarInterfaceDinamica();
             calcularAbastecimentoLitros();
         }
@@ -1805,6 +1920,8 @@
         async function atualizarCotacoesCarteira() {
             const statusEl = document.getElementById('pat-status-cotacoes');
             if (!carteiraPatrimonio.length) return;
+            if (statusEl) statusEl.innerText = '⏳ Atualizando cotações dos ativos cadastrados...';
+
             let atualizouExterna = 0;
             let usouUltimo = 0;
 
@@ -1843,6 +1960,7 @@
         function obterEstadoRascunhoAtual() {
             return {
                 modoRegimeAtivo,
+                pctLucroInvestir: lerPercentualInvestimentoAtual(),
                 bruto_99: document.getElementById('bruto_99')?.value ?? '',
                 carteira_99_hoje: document.getElementById('carteira_99_hoje')?.value ?? '',
                 bruto_uber: document.getElementById('bruto_uber')?.value ?? '',
@@ -1862,6 +1980,9 @@
         function aplicarDadosRascunhoNosCampos(r, sobrescrever = false) {
             if (!r) return;
             if (r.modoRegimeAtivo === 'fixo' || r.modoRegimeAtivo === 'moto') modoRegimeAtivo = r.modoRegimeAtivo;
+            if (r.pctLucroInvestir !== undefined) {
+                sincronizarPercentualSemTravar(r.pctLucroInvestir, 'init');
+            }
 
             ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','km_dia','fixo_salario','fixo_vt','fixo_va','fixo_extras','fixo_descontos'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1925,15 +2046,13 @@
             if (dbRef && currentUid) dbRef.child('rascunhoLancamento').remove();
         }
 
-        function onInputRascunho() { calcularBrutoTotal(); salvarRascunhoLancamento(); }
+        function onInputRascunho() { calcularBrutoTotal(); atualizarPreviaDivisaoLucro(); salvarRascunhoLancamento(); }
 
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') {
                 salvarRascunhoLancamento();
-                clearInterval(autoQuoteTimer);
             } else if (document.visibilityState === 'visible') {
                 restaurarRascunhoLancamento();
-                if (document.getElementById('patrimonio')?.classList.contains('active')) iniciarAtualizacaoAutomaticaCotacoes();
             }
         });
         window.addEventListener('pagehide', salvarRascunhoLancamento);
@@ -1965,7 +2084,6 @@
             } else {
                 currentUid = null;
                 aplicouRascunhoNuvem = false;
-                clearInterval(autoQuoteTimer);
                 document.getElementById('landing-screen').style.display = 'flex';
                 document.getElementById('app-main').style.display = 'none';
             }
@@ -1988,7 +2106,7 @@
                 auth.signOut().then(() => {
                     auth.createUserWithEmailAndPassword(email, senha).then((cred) => {
                         firebase.database().ref(`usuarios_elite/${cred.user.uid}`).set({
-                            modoRegimeAtivo, pendenteFixo, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
+                            modoRegimeAtivo, pendenteFixo, acumuladoInvestimentoSemana, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas
                         });
                         alert('Conta criada com sucesso!');
                     }).catch(err => alert('Erro: ' + err.message));
@@ -2028,6 +2146,9 @@
                 const data = snapshot.val();
                 if (data) {
                     if (data.modoRegimeAtivo === 'fixo' || data.modoRegimeAtivo === 'moto') modoRegimeAtivo = data.modoRegimeAtivo;
+                    if (data.acumuladoInvestimentoSemana !== undefined) {
+                        acumuladoInvestimentoSemana = Number((parseFloat(data.acumuladoInvestimentoSemana) || 0).toFixed(2));
+                    }
                     if (data.pendenteFixo) {
                         pendenteFixo = { ...pendenteFixo, ...data.pendenteFixo };
                         if (!pendenteFixo.itens) pendenteFixo.itens = {};
@@ -2082,7 +2203,7 @@
                 const rascunhoAtual = obterEstadoRascunhoAtual();
                 const temRascunho = ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','km_dia','fixo_salario','fixo_vt','fixo_va','fixo_extras','fixo_descontos']
                     .some(k => String(rascunhoAtual[k] || '').trim() !== '');
-                const payload = { modoRegimeAtivo, pendenteFixo, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+                const payload = { modoRegimeAtivo, pendenteFixo, acumuladoInvestimentoSemana, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
                 if (temRascunho) payload.rascunhoLancamento = rascunhoAtual;
                 dbRef.update(payload);
             }
@@ -2140,8 +2261,7 @@
             document.getElementById('cfg_meta_99').value = config.meta99 || 0;
             document.getElementById('cfg_periodo_meta').value = config.periodoMeta || "mensal";
 
-            const elPctInv = document.getElementById('cfg_pct_lucro_investir');
-            if (elPctInv) elPctInv.value = config.pctLucroInvestir ?? 35;
+            sincronizarPercentualSemTravar(config.pctLucroInvestir ?? 35, 'init');
 
             const icone = config.tipoVeiculo === 'Carro' ? '🚗' : '🏍️';
             const lblTopo = document.getElementById('label-moto-topo');
@@ -2221,13 +2341,6 @@
             trocarTab('diario');
         }
 
-        function iniciarAtualizacaoAutomaticaCotacoes() {
-            clearInterval(autoQuoteTimer);
-            autoQuoteTimer = setInterval(() => {
-                if (document.getElementById('patrimonio')?.classList.contains('active') && document.visibilityState === 'visible') atualizarCotacoesCarteira();
-            }, 60000);
-        }
-
         function trocarTab(tabId, evt) {
             document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -2244,10 +2357,6 @@
             if (tabId === 'patrimonio') {
                 mudarClasseAtivoForm();
                 renderPatrimonio();
-                atualizarCotacoesCarteira();
-                iniciarAtualizacaoAutomaticaCotacoes();
-            } else {
-                clearInterval(autoQuoteTimer);
             }
             if (tabId === 'config') atualizarPreviewConfig();
         }
@@ -2385,13 +2494,17 @@
                 const preco = parseFloat(item.precoAtual) || 0;
                 if (preco > 0) item.qtd = Number(((parseFloat(item.qtd) || 0) + itemSug.aporteSugerido / preco).toFixed(4));
             }
+
+            // Abate do acumulado semanal se o valor veio da caixinha de investimento
+            acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - itemSug.aporteSugerido).toFixed(2));
+
             const inputAporte = document.getElementById('pat_valor_aporte_input');
             const valAtual = parseFloat(inputAporte?.value) || 0;
             if (inputAporte && valAtual > 0) {
                 const rest = Math.max(0, Number((valAtual - itemSug.aporteSugerido).toFixed(2)));
                 inputAporte.value = rest > 0 ? rest.toFixed(2) : '';
             }
-            salvarNoFirebase(); renderPatrimonio();
+            salvarNoFirebase(); renderPatrimonio(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica();
         }
 
         function calcularDistribuicaoInteligente(ativos, valorDisponivel) {
@@ -2467,45 +2580,33 @@
         }
 
         function salvarPctLucroInvestir() {
-            const val = Math.max(5, Math.min(90, parseFloat(document.getElementById('cfg_pct_lucro_investir')?.value) || 35));
-            config.pctLucroInvestir = val;
+            const elPat = document.getElementById('cfg_pct_lucro_investir');
+            sincronizarPercentualSemTravar(elPat?.value, 'pat');
+            atualizarPreviaDivisaoLucro();
             salvarNoFirebase();
             renderPatrimonio();
         }
 
-        function obterLucroLiquidoDisponivel() {
-            const lucroHist = (Array.isArray(db) ? db : []).reduce((acc, item) => {
-                if (item.tipoRegistro === 'fixo') return acc;
-                return acc + (parseFloat(item.lucroDia) || 0);
-            }, 0);
-            return Number(Math.max(0, lucroHist).toFixed(2));
-        }
-
         function puxarLucroLiquidoParaAporte() {
-            const lucroDisp = obterLucroLiquidoDisponivel();
-            const pctInv = Math.max(5, Math.min(90, parseFloat(config.pctLucroInvestir) || 35));
-            const fatiaInvest = Number(((lucroDisp * pctInv) / 100).toFixed(2));
+            const acumSem = Number((parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2));
             const input = document.getElementById('pat_valor_aporte_input');
             if (!input) return;
-            if (fatiaInvest <= 0) {
-                alert('Sem lucro líquido positivo registrado ainda. Você também pode digitar um valor manualmente.');
+            if (acumSem <= 0) {
+                alert('Ainda não há valor acumulado na caixinha de investimento desta semana. Você também pode digitar um valor manualmente.');
                 return;
             }
-            input.value = fatiaInvest.toFixed(2);
+            input.value = acumSem.toFixed(2);
             renderPatrimonio();
         }
 
-        function garantirBaseSeisFiisECdi() {
-            const perfil = {
-                CPTS11: { bloco: 'base10', divMedio: 0.082, precoPadrao: 7.00 },
-                GARE11: { bloco: 'base10', divMedio: 0.083, precoPadrao: 8.10 },
-                MXRF11: { bloco: 'base10', divMedio: 0.092, precoPadrao: 8.75 },
-                KNCR11: { bloco: 'base100', divMedio: 1.08, precoPadrao: 103.00 },
-                VISC11: { bloco: 'base100', divMedio: 0.84, precoPadrao: 104.00 },
-                HGLG11: { bloco: 'base100', divMedio: 1.15, precoPadrao: 142.00 }
+        function garantirBase10ECdi() {
+            const base10 = {
+                CPTS11: { precoPadrao: 7.00, divMedio: 0.082 },
+                GARE11: { precoPadrao: 8.10, divMedio: 0.083 },
+                MXRF11: { precoPadrao: 8.75, divMedio: 0.092 }
             };
             let adicionou = false;
-            Object.entries(perfil).forEach(([ticker, info]) => {
+            Object.entries(base10).forEach(([ticker, info]) => {
                 const existe = carteiraPatrimonio.some(x => x.classe !== 'Renda Fixa' && normalizarTicker(x.nome) === ticker);
                 if (!existe) {
                     const cachePreco = obterUltimoValorLancado(ticker)?.preco;
@@ -2517,9 +2618,9 @@
                         precoAtual: cachePreco || info.precoPadrao,
                         precoRef: cachePreco || info.precoPadrao,
                         divMedio: info.divMedio,
-                        cotacaoHora: 'Base 2027',
-                        origemCotacao: 'base',
-                        oportunidade: info.bloco === 'base10' ? 'alta' : 'normal'
+                        cotacaoHora: 'Base 10',
+                        origemCotacao: 'base10',
+                        oportunidade: 'alta'
                     });
                     adicionou = true;
                 }
@@ -2542,9 +2643,42 @@
             if (adicionou) {
                 salvarNoFirebase();
                 renderPatrimonio();
-                alert('6 FIIs + Liquidez Diária (CDI) adicionados à carteira!');
             } else {
-                alert('6 FIIs e Liquidez Diária (CDI) já estão na carteira!');
+                alert('Base 10 e Liquidez Diária (CDI) já estão na carteira.');
+            }
+        }
+
+        function garantirFase2Fiis() {
+            const fase2 = {
+                KNCR11: { precoPadrao: 103.00, divMedio: 1.08 },
+                VISC11: { precoPadrao: 104.00, divMedio: 0.84 },
+                HGLG11: { precoPadrao: 142.00, divMedio: 1.15 }
+            };
+            let adicionou = false;
+            Object.entries(fase2).forEach(([ticker, info]) => {
+                const existe = carteiraPatrimonio.some(x => x.classe !== 'Renda Fixa' && normalizarTicker(x.nome) === ticker);
+                if (!existe) {
+                    const cachePreco = obterUltimoValorLancado(ticker)?.preco;
+                    carteiraPatrimonio.push({
+                        id: Date.now() + Math.random(),
+                        classe: 'FII',
+                        nome: ticker,
+                        qtd: 0,
+                        precoAtual: cachePreco || info.precoPadrao,
+                        precoRef: cachePreco || info.precoPadrao,
+                        divMedio: info.divMedio,
+                        cotacaoHora: 'Fase 2',
+                        origemCotacao: 'fase2',
+                        oportunidade: 'normal'
+                    });
+                    adicionou = true;
+                }
+            });
+            if (adicionou) {
+                salvarNoFirebase();
+                renderPatrimonio();
+            } else {
+                alert('Os FIIs da Fase 2 já estão na carteira.');
             }
         }
 
@@ -2575,13 +2709,11 @@
             const todosBase10Bateram = ['CPTS11', 'GARE11', 'MXRF11'].every(t => analise[t].bateu);
             const faseAtual = todosBase10Bateram ? 'FASE_2' : 'FASE_1';
 
-            const lucroDisp = obterLucroLiquidoDisponivel();
-            const pctInv = Math.max(5, Math.min(90, parseFloat(config.pctLucroInvestir) || 35));
-            const fatiaInvest = Number(((lucroDisp * pctInv) / 100).toFixed(2));
-            const ficaDiaADia = Number(Math.max(0, lucroDisp - fatiaInvest).toFixed(2));
+            const pctInv = lerPercentualInvestimentoAtual();
+            const acumSem = Number((parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2));
 
             const elDiaADia = document.getElementById('res-lucro-dia-a-dia');
-            if (elDiaADia) elDiaADia.innerText = `R$ ${ficaDiaADia.toFixed(2)}`;
+            if (elDiaADia) elDiaADia.innerText = `R$ ${acumSem.toFixed(2)}`;
 
             const badge = document.getElementById('badge-fase-meta-2027');
             const statusEl = document.getElementById('status-fase-meta-2027');
@@ -2594,8 +2726,8 @@
 
             if (statusEl) {
                 statusEl.innerHTML = faseAtual === 'FASE_1'
-                    ? `Lucro líquido: <strong>R$ ${lucroDisp.toFixed(2)}</strong> · <strong>${pctInv}% (R$ ${fatiaInvest.toFixed(2)})</strong> p/ investir nos Base 10 · <strong>R$ ${ficaDiaADia.toFixed(2)}</strong> fica p/ seu dia a dia.`
-                    : `<strong>Base 10 destravado!</strong> Dividendos giram neles e <strong>${pctInv}% do lucro (R$ ${fatiaInvest.toFixed(2)})</strong> vai p/ <strong>KNCR11, VISC11, HGLG11 + CDI</strong> (<strong>R$ ${ficaDiaADia.toFixed(2)}</strong> fica p/ seu dia a dia).`;
+                    ? `Fatia configurada: <strong>${pctInv}%</strong> do lucro líquido · Acumulado na caixinha p/ o fim de semana: <strong style="color:var(--accent);">R$ ${acumSem.toFixed(2)}</strong>.`
+                    : `<strong>Base 10 destravado!</strong> Acumulado da semana: <strong style="color:var(--green);">R$ ${acumSem.toFixed(2)}</strong> (${pctInv}% do lucro) → focado em <strong>KNCR11, VISC11, HGLG11 + CDI</strong>.`;
             }
 
             if (gridEl) {
@@ -2676,8 +2808,8 @@
 
             const destaques = [...resultado.itens].filter(x => x.aporteSugerido > 0).sort((a, b) => b.aporteSugerido - a.aporteSugerido);
             elResumo.innerHTML = (valorAporteInput > 0 && destaques.length > 0)
-                ? `<strong>${faseAtual === 'FASE_1' ? 'Fase 1 (Base 10)' : 'Fase 2 (Base 100 + CDI)'}:</strong> R$ ${resultado.totalAlocado.toFixed(2)} distribuídos (sobra/CDI: <strong>R$ ${resultado.sobra.toFixed(2)}</strong>) — ${destaques.slice(0, 3).map(d => `<strong>${d.nome}</strong>: R$ ${d.aporteSugerido.toFixed(2)}`).join(' · ')}.`
-                : `Digite um valor para investir e ver onde encaixa melhor.`;
+                ? `<strong>${faseAtual === 'FASE_1' ? 'Fase 1 (Base 10)' : 'Fase 2 (Base 100 + CDI)'}:</strong> R$ ${resultado.totalAlocado.toFixed(2)} distribuídos (sobra/CDI: <strong>R$ ${resultado.sobra.toFixed(2)}</strong>) — ${destaques.map(d => `<strong>${d.nome}</strong>: R$ ${d.aporteSugerido.toFixed(2)}${d.cotasCompradas > 0 ? ` (${d.cotasCompradas} cota${d.cotasCompradas > 1 ? 's' : ''})` : ''}`).join(' · ')}.`
+                : `Toque em <strong>Puxar Acumulado</strong> ou digite um valor para ver para onde vai o dinheiro.`;
 
             const mapaAporte = new Map(resultado.itens.map(x => [x.id, x]));
             elLista.innerHTML = carteiraPatrimonio.map(c => {
@@ -2818,18 +2950,20 @@
             }
 
             document.getElementById('res-total-caixinhas-geral').innerText = `R$ ${somaPendente.toFixed(2)}`;
-            const lucroEl = document.getElementById('res-lucro-dia');
+            const el1 = document.getElementById('res-eficiencia');
+            const el2 = document.getElementById('res-lucro-dia');
+
             if (isFixo) {
-                lucroEl.innerText = `R$ ${(pendenteFixo.sobraLivre || 0).toFixed(2)}`;
-                lucroEl.style.color = '#93c5fd';
-                document.getElementById('res-eficiencia').innerText = `R$ ${(pendenteFixo.partePessoal || 0).toFixed(2)}`;
+                el1.innerText = `R$ ${(pendenteFixo.partePessoal || 0).toFixed(2)}`;
+                el2.innerText = `R$ ${(pendenteFixo.sobraLivre || 0).toFixed(2)}`;
+                el2.style.color = '#93c5fd';
             } else {
-                const ultimoLucro = db.length > 0 ? parseFloat(db[0].lucroDia || 0) : 0;
-                lucroEl.innerText = `R$ ${ultimoLucro.toFixed(2)}`;
-                lucroEl.style.color = ultimoLucro >= 0 ? 'var(--green)' : 'var(--red)';
-                if (db.length > 0 && db[0].tipoRegistro !== 'fixo') {
-                    document.getElementById('res-eficiencia').innerText = `R$ ${parseFloat(db[0].eficiencia || 0).toFixed(2)} / km`;
-                }
+                const ultimoDiaADia = db.length > 0 && db[0].tipoRegistro !== 'fixo'
+                    ? (parseFloat(db[0].valorDiaADia ?? db[0].lucroDia ?? 0) || 0)
+                    : 0;
+                el1.innerText = `R$ ${ultimoDiaADia.toFixed(2)}`;
+                el2.innerText = `R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}`;
+                el2.style.color = 'var(--accent)';
             }
 
             const lin99 = document.getElementById('linhas-dinamicas-99');
@@ -3034,6 +3168,7 @@
             document.getElementById('km_dia').value = item.km || 0;
             document.getElementById('obs').value = item.obs || '';
             calcularBrutoTotal();
+            atualizarPreviaDivisaoLucro();
             document.getElementById('banner-editando-lancamento').style.display = 'block';
             document.getElementById('btn-registrar-lancamento').innerText = "💾 SALVAR ALTERAÇÃO";
             document.getElementById('btn-cancelar-lancamento').style.display = 'block';
@@ -3048,6 +3183,7 @@
             document.getElementById('banner-editando-lancamento').style.display = 'none';
             document.getElementById('btn-registrar-lancamento').innerText = "REGISTRAR LANÇAMENTO";
             document.getElementById('btn-cancelar-lancamento').style.display = 'none';
+            atualizarPreviaDivisaoLucro();
             limparRascunhoLancamento();
         }
 
@@ -3062,7 +3198,11 @@
             if (bruto <= 0 || km <= 0) { alert('Preencha bruto e KM!'); return; }
 
             const calc = calcularMetricasLancamento(b99, bUber, km);
-            document.getElementById('res-eficiencia').innerText = `R$ ${calc.eficiencia.toFixed(2)} / km`;
+            const pctInvest = lerPercentualInvestimentoAtual();
+            const lucroPositivo = Math.max(0, calc.lucroTotalDia);
+            const fatiaInvestDia = Number(((lucroPositivo * pctInvest) / 100).toFixed(2));
+            const valorDiaADia = Number(Math.max(0, calc.lucroTotalDia - fatiaInvestDia).toFixed(2));
+
             document.getElementById('obs').value = calc.obsTexto;
 
             if (editId) {
@@ -3070,9 +3210,23 @@
                 if (idx !== -1) {
                     const antigo = db[idx];
                     const diffKm = km - (parseFloat(antigo.km) || 0);
+                    const diffInvest = fatiaInvestDia - (parseFloat(antigo.fatiaInvestDia || 0) || 0);
                     config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) + diffKm);
                     config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) + diffKm);
-                    db[idx] = { ...antigo, bruto: bruto.toFixed(2), km, eficiencia: calc.eficiencia.toFixed(2), obs: calc.obsTexto, lucroDia: calc.lucroTotalDia, b99, bUber };
+                    acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) + diffInvest).toFixed(2));
+                    db[idx] = {
+                        ...antigo,
+                        bruto: bruto.toFixed(2),
+                        km,
+                        eficiencia: calc.eficiencia.toFixed(2),
+                        obs: calc.obsTexto,
+                        lucroDia: calc.lucroTotalDia,
+                        fatiaInvestDia,
+                        valorDiaADia,
+                        pctInvest,
+                        b99,
+                        bUber
+                    };
                 }
                 cancelarEdicaoLancamento(); salvarNoFirebase(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador(); renderPatrimonio();
                 return;
@@ -3080,6 +3234,8 @@
 
             config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
             config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
+            acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + fatiaInvestDia).toFixed(2));
+
             pendente99.abatidos = {};
             pendenteUber.abatidos = {};
             if (!pendente99.itens) pendente99.itens = {};
@@ -3106,17 +3262,28 @@
 
             const agoraData = new Date();
             db.unshift({
-                id: Date.now(), tipoRegistro: 'moto', data: agoraData.toLocaleDateString('pt-BR'),
-                diaNum: agoraData.getDate(), mesAno: `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`,
-                bruto: bruto.toFixed(2), km, eficiencia: calc.eficiencia.toFixed(2), obs: calc.obsTexto,
-                lucroDia: calc.lucroTotalDia, b99, bUber
+                id: Date.now(),
+                tipoRegistro: 'moto',
+                data: agoraData.toLocaleDateString('pt-BR'),
+                diaNum: agoraData.getDate(),
+                mesAno: `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`,
+                bruto: bruto.toFixed(2),
+                km,
+                eficiencia: calc.eficiencia.toFixed(2),
+                obs: calc.obsTexto,
+                lucroDia: calc.lucroTotalDia,
+                fatiaInvestDia,
+                valorDiaADia,
+                pctInvest,
+                b99,
+                bUber
             });
 
             ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','km_dia','bruto'].forEach(id => {
                 const el = document.getElementById(id); if (el) el.value = '';
             });
 
-            salvarNoFirebase(); limparRascunhoLancamento(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador(); renderPatrimonio();
+            salvarNoFirebase(); limparRascunhoLancamento(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador(); renderPatrimonio();
         }
 
         function enviarRelatorioWhatsApp() {
@@ -3124,7 +3291,7 @@
             const u = db[0];
             const txt = u.tipoRegistro === 'fixo'
                 ? `💼 RESUMO FIXO: R$ ${u.bruto} (${u.data})`
-                : `🏍️ RESUMO: R$ ${u.bruto} | ${u.km} km | R$ ${u.eficiencia}/km | Lucro: R$ ${parseFloat(u.lucroDia || 0).toFixed(2)}`;
+                : `🏍️ RESUMO: R$ ${u.bruto} | ${u.km} km | Seu dia a dia: R$ ${parseFloat(u.valorDiaADia ?? u.lucroDia ?? 0).toFixed(2)} | Caixinha Invest. (sem.): R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
         }
 
@@ -3141,9 +3308,13 @@
 
         function deletarItem(i) {
             if (confirm('Excluir lançamento?')) {
+                const removido = db[i];
+                if (removido && removido.tipoRegistro !== 'fixo') {
+                    acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - (parseFloat(removido.fatiaInvestDia || 0) || 0)).toFixed(2));
+                }
                 if (String(document.getElementById('edit_lancamento_id').value) === String(db[i]?.id)) cancelarEdicaoLancamento();
                 db.splice(i, 1);
-                salvarNoFirebase(); renderTable(); renderGerenciador(); atualizarInterfaceDinamica(); renderPatrimonio();
+                salvarNoFirebase(); atualizarPreviaDivisaoLucro(); renderTable(); renderGerenciador(); atualizarInterfaceDinamica(); renderPatrimonio();
             }
         }
 
@@ -3274,7 +3445,7 @@
             if (lancamentoDoDia) {
                 corpo.innerHTML = lancamentoDoDia.tipoRegistro === 'fixo'
                     ? `💼 Entrada Fixa: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>Seu Dia a Dia: R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}`
-                    : `💰 Bruto: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>🛣️ KM: <strong style="color:var(--accent);">${lancamentoDoDia.km} km</strong><br>📊 Eficiência: <strong>R$ ${lancamentoDoDia.eficiencia}/km</strong><br>💵 Lucro: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}</strong>`;
+                    : `💰 Bruto: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>🛣️ KM: <strong style="color:var(--accent);">${lancamentoDoDia.km} km</strong><br>📊 Eficiência: <strong>R$ ${lancamentoDoDia.eficiencia}/km</strong><br>💵 Lucro: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}</strong><br>💎 P/ Investir (${lancamentoDoDia.pctInvest ?? config.pctLucroInvestir ?? 35}%): <strong style="color:var(--accent);">R$ ${parseFloat(lancamentoDoDia.fatiaInvestDia || 0).toFixed(2)}</strong><br>🟢 Seu Dia a Dia: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.valorDiaADia ?? lancamentoDoDia.lucroDia ?? 0).toFixed(2)}</strong>`;
             } else {
                 corpo.innerHTML = 'Sem lançamentos neste dia.';
             }
@@ -3340,7 +3511,7 @@
         }
 
         function exportarBackup() {
-            const dados = { modoRegimeAtivo, pendenteFixo, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
+            const dados = { modoRegimeAtivo, pendenteFixo, acumuladoInvestimentoSemana, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
             const a = document.createElement('a');
             a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados));
             a.download = "backup_controle_financeiro.json";
@@ -3357,6 +3528,7 @@
                 try {
                     const c = JSON.parse(e.target.result);
                     if (c.modoRegimeAtivo) modoRegimeAtivo = c.modoRegimeAtivo;
+                    if (c.acumuladoInvestimentoSemana !== undefined) acumuladoInvestimentoSemana = Number((parseFloat(c.acumuladoInvestimentoSemana) || 0).toFixed(2));
                     if (c.pendenteFixo) pendenteFixo = c.pendenteFixo;
                     if (c.baseTanqueCheio) baseTanqueCheio = c.baseTanqueCheio;
                     if (Array.isArray(c.abastecimentos)) abastecimentos = c.abastecimentos;
