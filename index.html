@@ -1292,7 +1292,6 @@
             abatidos: {}
         };
 
-        // Acumulado semanal da fatia de investimento separada nos lançamentos diários
         let acumuladoInvestimentoSemana = 0;
 
         let baseTanqueCheio = {
@@ -1352,7 +1351,7 @@
         function atualizarPreviaDivisaoLucro() {
             const elLanc = document.getElementById('lanc_pct_invest');
             if (elLanc && elLanc.value !== '') {
-                sincizarPercentualSemTravar(elLanc.value, 'lanc');
+                sincronizarPercentualSemTravar(elLanc.value, 'lanc');
             }
             const pct = lerPercentualInvestimentoAtual();
             const b99 = parseFloat(document.getElementById('bruto_99')?.value) || 0;
@@ -2495,7 +2494,6 @@
                 if (preco > 0) item.qtd = Number(((parseFloat(item.qtd) || 0) + itemSug.aporteSugerido / preco).toFixed(4));
             }
 
-            // Abate do acumulado semanal se o valor veio da caixinha de investimento
             acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - itemSug.aporteSugerido).toFixed(2));
 
             const inputAporte = document.getElementById('pat_valor_aporte_input');
