@@ -990,6 +990,39 @@
 
         <!-- ABA PATRIMÔNIO -->
         <div id="patrimonio" class="container">
+            <!-- MOTOR INTELIGENTE META 2027 (LUCRO LÍQUIDO COM SOBRA P/ DIA A DIA + NÚMERO MÁGICO) -->
+            <div class="card" id="bloco-meta-2027-inteligente">
+                <div class="section-head">
+                    <span class="section-title" style="color: var(--green);">🧠 MOTOR META 2027 (LUCRO + NÚMERO MÁGICO)</span>
+                    <span class="pill-tag pill-amber" id="badge-fase-meta-2027">FASE 1 · BASE 10</span>
+                </div>
+                <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.45;" id="status-fase-meta-2027">
+                    Calculando Número Mágico e fatia do lucro líquido...
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div>
+                        <label>% do Lucro Líquido p/ Investir</label>
+                        <input type="number" id="cfg_pct_lucro_investir" min="5" max="90" step="5" value="35" oninput="salvarPctLucroInvestir()" style="margin-bottom:0;">
+                    </div>
+                    <div class="summary-cell" style="justify-content:center;">
+                        <span>Fica p/ Seu Dia a Dia</span>
+                        <strong id="res-lucro-dia-a-dia" style="color:var(--green);">R$ 0,00</strong>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+                    <button type="button" class="btn-cotacao-mini" style="margin:0; flex:1; background:var(--green-soft); color:var(--green); border-color:rgba(34,197,94,0.45);" onclick="puxarLucroLiquidoParaAporte()">
+                        💵 Puxar Fatia do Lucro
+                    </button>
+                    <button type="button" class="btn-cotacao-mini" style="margin:0;" onclick="garantirBaseSeisFiisECdi()">
+                        ➕ 6 FIIs + CDI
+                    </button>
+                </div>
+
+                <div id="lista-numero-magico-2027" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:9.5px;"></div>
+            </div>
+
             <div class="card">
                 <div class="section-head">
                     <span class="section-title" style="color: var(--accent);">🍕 CARTEIRA & APORTE</span>
@@ -1022,7 +1055,7 @@
                         <strong id="pat-valor-alocado" style="color:var(--accent);">R$ 0,00</strong>
                     </div>
                     <div class="summary-cell">
-                        <span>Sobra</span>
+                        <span>Sobra / CDI</span>
                         <strong id="pat-sobra-aporte" style="color:#93c5fd;">R$ 0,00</strong>
                     </div>
                 </div>
@@ -1211,7 +1244,8 @@
 
         let config = {
             tipoVeiculo: "Moto", condutor: "", motoModelo: "", kmLitro: 28, precoLitro: 5.89, kmMes: 2860,
-            modoAuto: true, custoManual: 0.50, metaOleo: 3000, tripOleo: 0, tripGeral: 0, metaUber: 0, meta99: 0, periodoMeta: "mensal"
+            modoAuto: true, custoManual: 0.50, metaOleo: 3000, tripOleo: 0, tripGeral: 0, metaUber: 0, meta99: 0, periodoMeta: "mensal",
+            pctLucroInvestir: 35
         };
 
         let gastosMensais = [
@@ -1238,7 +1272,7 @@
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
-        /* ================= ABASTECER POR LITRO EXATO (TANQUE CHEIO -> KM ATUAL -> LITROS -> VALOR) ================= */
+        /* ================= ABASTECER POR LITRO EXATO ================= */
         function sincronizarCamposBaseTanque() {
             const elKmCheio = document.getElementById('fuel_km_cheio');
             const elMedia = document.getElementById('fuel_media_consumo');
@@ -2003,7 +2037,7 @@
                         baseTanqueCheio = { ...baseTanqueCheio, ...data.baseTanqueCheio };
                     }
                     if (Array.isArray(data.abastecimentos)) abastecimentos = data.abastecimentos;
-                    if (data.config) config = data.config;
+                    if (data.config) config = { ...config, ...data.config };
                     if (data.gastosMensais) gastosMensais = data.gastosMensais;
                     if (Array.isArray(data.carteiraPatrimonio)) carteiraPatrimonio = data.carteiraPatrimonio;
                     if (data.cotacoesCache && typeof data.cotacoesCache === 'object') {
@@ -2105,6 +2139,9 @@
             document.getElementById('cfg_meta_uber').value = config.metaUber || 0;
             document.getElementById('cfg_meta_99').value = config.meta99 || 0;
             document.getElementById('cfg_periodo_meta').value = config.periodoMeta || "mensal";
+
+            const elPctInv = document.getElementById('cfg_pct_lucro_investir');
+            if (elPctInv) elPctInv.value = config.pctLucroInvestir ?? 35;
 
             const icone = config.tipoVeiculo === 'Carro' ? '🚗' : '🏍️';
             const lblTopo = document.getElementById('label-moto-topo');
@@ -2366,7 +2403,7 @@
                 const ref = parseFloat(item.precoRef) || preco;
                 const saldoAtual = isRF ? Number(preco.toFixed(2)) : Number((qtd * preco).toFixed(2));
                 const descontoPct = (!isRF && ref > 0 && preco > 0) ? ((ref - preco) / ref) : 0;
-                return { ...item, isRF, preco, qtd, ref, saldoAtual, descontoPct, pesoIdeal: 1, aporteSugerido: 0, cotasCompradas: 0, motivo: isRF ? 'Caixinha' : 'Equilíbrio' };
+                return { ...item, isRF, preco, qtd, ref, saldoAtual, descontoPct, pesoIdeal: 1, aporteSugerido: 0, cotasCompradas: 0, motivo: isRF ? 'Caixinha/CDI' : 'Equilíbrio' };
             });
             if (valorDisponivel <= 0) return { itens: comSaldo, totalAlocado: 0, sobra: 0 };
 
@@ -2380,7 +2417,7 @@
                 if (x.oportunidade === 'alta') { score += 0.25; motivos.push('prioridade'); }
                 if (!x.isRF && x.preco > 0 && x.preco > valorDisponivel) score *= 0.25;
                 x.score = Math.max(0.1, score);
-                x.motivo = motivos.length ? motivos.join(' · ') : (x.isRF ? 'Saldo livre' : 'Equilíbrio');
+                x.motivo = motivos.length ? motivos.join(' · ') : (x.isRF ? 'Liquidez/Troco' : 'Equilíbrio');
             });
 
             const somaScores = comSaldo.reduce((acc, x) => acc + x.score, 0);
@@ -2429,11 +2466,187 @@
             return { itens: comSaldo, totalAlocado: Number((valorDisponivel - restante).toFixed(2)), sobra: restante };
         }
 
+        function salvarPctLucroInvestir() {
+            const val = Math.max(5, Math.min(90, parseFloat(document.getElementById('cfg_pct_lucro_investir')?.value) || 35));
+            config.pctLucroInvestir = val;
+            salvarNoFirebase();
+            renderPatrimonio();
+        }
+
+        function obterLucroLiquidoDisponivel() {
+            const lucroHist = (Array.isArray(db) ? db : []).reduce((acc, item) => {
+                if (item.tipoRegistro === 'fixo') return acc;
+                return acc + (parseFloat(item.lucroDia) || 0);
+            }, 0);
+            return Number(Math.max(0, lucroHist).toFixed(2));
+        }
+
+        function puxarLucroLiquidoParaAporte() {
+            const lucroDisp = obterLucroLiquidoDisponivel();
+            const pctInv = Math.max(5, Math.min(90, parseFloat(config.pctLucroInvestir) || 35));
+            const fatiaInvest = Number(((lucroDisp * pctInv) / 100).toFixed(2));
+            const input = document.getElementById('pat_valor_aporte_input');
+            if (!input) return;
+            if (fatiaInvest <= 0) {
+                alert('Sem lucro líquido positivo registrado ainda. Você também pode digitar um valor manualmente.');
+                return;
+            }
+            input.value = fatiaInvest.toFixed(2);
+            renderPatrimonio();
+        }
+
+        function garantirBaseSeisFiisECdi() {
+            const perfil = {
+                CPTS11: { bloco: 'base10', divMedio: 0.082, precoPadrao: 7.00 },
+                GARE11: { bloco: 'base10', divMedio: 0.083, precoPadrao: 8.10 },
+                MXRF11: { bloco: 'base10', divMedio: 0.092, precoPadrao: 8.75 },
+                KNCR11: { bloco: 'base100', divMedio: 1.08, precoPadrao: 103.00 },
+                VISC11: { bloco: 'base100', divMedio: 0.84, precoPadrao: 104.00 },
+                HGLG11: { bloco: 'base100', divMedio: 1.15, precoPadrao: 142.00 }
+            };
+            let adicionou = false;
+            Object.entries(perfil).forEach(([ticker, info]) => {
+                const existe = carteiraPatrimonio.some(x => x.classe !== 'Renda Fixa' && normalizarTicker(x.nome) === ticker);
+                if (!existe) {
+                    const cachePreco = obterUltimoValorLancado(ticker)?.preco;
+                    carteiraPatrimonio.push({
+                        id: Date.now() + Math.random(),
+                        classe: 'FII',
+                        nome: ticker,
+                        qtd: 0,
+                        precoAtual: cachePreco || info.precoPadrao,
+                        precoRef: cachePreco || info.precoPadrao,
+                        divMedio: info.divMedio,
+                        cotacaoHora: 'Base 2027',
+                        origemCotacao: 'base',
+                        oportunidade: info.bloco === 'base10' ? 'alta' : 'normal'
+                    });
+                    adicionou = true;
+                }
+            });
+            const temCdi = carteiraPatrimonio.some(x => x.classe === 'Renda Fixa');
+            if (!temCdi) {
+                carteiraPatrimonio.push({
+                    id: Date.now() + Math.random(),
+                    classe: 'Renda Fixa',
+                    nome: 'Liquidez Diária (CDI)',
+                    qtd: 1,
+                    precoAtual: 0,
+                    precoRef: 0,
+                    cotacaoHora: 'CDI',
+                    origemCotacao: 'caixinha',
+                    oportunidade: 'normal'
+                });
+                adicionou = true;
+            }
+            if (adicionou) {
+                salvarNoFirebase();
+                renderPatrimonio();
+                alert('6 FIIs + Liquidez Diária (CDI) adicionados à carteira!');
+            } else {
+                alert('6 FIIs e Liquidez Diária (CDI) já estão na carteira!');
+            }
+        }
+
+        function avaliarNumeroMagicoCarteira() {
+            const perfil = {
+                CPTS11: { bloco: 'base10', divMedio: 0.082, precoPadrao: 7.00 },
+                GARE11: { bloco: 'base10', divMedio: 0.083, precoPadrao: 8.10 },
+                MXRF11: { bloco: 'base10', divMedio: 0.092, precoPadrao: 8.75 },
+                KNCR11: { bloco: 'base100', divMedio: 1.08, precoPadrao: 103.00 },
+                VISC11: { bloco: 'base100', divMedio: 0.84, precoPadrao: 104.00 },
+                HGLG11: { bloco: 'base100', divMedio: 1.15, precoPadrao: 142.00 }
+            };
+            const analise = {};
+            Object.keys(perfil).forEach(ticker => {
+                const info = perfil[ticker];
+                const item = carteiraPatrimonio.find(x => x.classe !== 'Renda Fixa' && normalizarTicker(x.nome) === ticker);
+                const qtdAtual = item ? (parseFloat(item.qtd) || 0) : 0;
+                const preco = (item && parseFloat(item.precoAtual) > 0) ? parseFloat(item.precoAtual) : info.precoPadrao;
+                const divCota = (item && parseFloat(item.divMedio) > 0) ? parseFloat(item.divMedio) : info.divMedio;
+                const metaCotas = Math.max(1, Math.ceil(preco / Math.max(0.01, divCota)));
+                const faltamCotas = Math.max(0, Number((metaCotas - qtdAtual).toFixed(2)));
+                const rendaMensalEst = Number((qtdAtual * divCota).toFixed(2));
+                const bateu = qtdAtual >= metaCotas;
+                const progresso = Math.min(100, Math.round((qtdAtual / metaCotas) * 100));
+                analise[ticker] = { ticker, bloco: info.bloco, qtdAtual, preco, divCota, metaCotas, faltamCotas, rendaMensalEst, bateu, progresso };
+            });
+
+            const todosBase10Bateram = ['CPTS11', 'GARE11', 'MXRF11'].every(t => analise[t].bateu);
+            const faseAtual = todosBase10Bateram ? 'FASE_2' : 'FASE_1';
+
+            const lucroDisp = obterLucroLiquidoDisponivel();
+            const pctInv = Math.max(5, Math.min(90, parseFloat(config.pctLucroInvestir) || 35));
+            const fatiaInvest = Number(((lucroDisp * pctInv) / 100).toFixed(2));
+            const ficaDiaADia = Number(Math.max(0, lucroDisp - fatiaInvest).toFixed(2));
+
+            const elDiaADia = document.getElementById('res-lucro-dia-a-dia');
+            if (elDiaADia) elDiaADia.innerText = `R$ ${ficaDiaADia.toFixed(2)}`;
+
+            const badge = document.getElementById('badge-fase-meta-2027');
+            const statusEl = document.getElementById('status-fase-meta-2027');
+            const gridEl = document.getElementById('lista-numero-magico-2027');
+
+            if (badge) {
+                badge.innerText = faseAtual === 'FASE_1' ? 'FASE 1 · BASE 10' : 'FASE 2 · BASE 100 + CDI';
+                badge.className = faseAtual === 'FASE_1' ? 'pill-tag pill-amber' : 'pill-tag pill-green';
+            }
+
+            if (statusEl) {
+                statusEl.innerHTML = faseAtual === 'FASE_1'
+                    ? `Lucro líquido: <strong>R$ ${lucroDisp.toFixed(2)}</strong> · <strong>${pctInv}% (R$ ${fatiaInvest.toFixed(2)})</strong> p/ investir nos Base 10 · <strong>R$ ${ficaDiaADia.toFixed(2)}</strong> fica p/ seu dia a dia.`
+                    : `<strong>Base 10 destravado!</strong> Dividendos giram neles e <strong>${pctInv}% do lucro (R$ ${fatiaInvest.toFixed(2)})</strong> vai p/ <strong>KNCR11, VISC11, HGLG11 + CDI</strong> (<strong>R$ ${ficaDiaADia.toFixed(2)}</strong> fica p/ seu dia a dia).`;
+            }
+
+            if (gridEl) {
+                gridEl.innerHTML = Object.values(analise).map(a => `
+                    <div style="background:#0c0c0f; border:1px solid ${a.bateu ? 'rgba(34,197,94,0.45)' : 'var(--border-color)'}; border-radius:10px; padding:7px 8px;">
+                        <div style="display:flex; justify-content:space-between; font-weight:800; color:#fff;">
+                            <span>${a.ticker}</span>
+                            <span style="color:${a.bateu ? 'var(--green)' : 'var(--accent)'};">${a.bateu ? '✅ 1 COTA/MÊS' : `${a.progresso}%`}</span>
+                        </div>
+                        <div style="color:var(--text-muted); margin-top:2px;">
+                            ${a.qtdAtual.toFixed(1)} / ${a.metaCotas} cotas · R$ ${a.rendaMensalEst.toFixed(2)}/mês
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            return { analise, faseAtual };
+        }
+
         function renderPatrimonio() {
+            const { analise, faseAtual } = avaliarNumeroMagicoCarteira();
             const valorAporteInput = Math.max(0, parseFloat(document.getElementById('pat_valor_aporte_input')?.value) || 0);
-            const resultado = calcularDistribuicaoInteligente(carteiraPatrimonio, valorAporteInput);
+
+            let listaParaDistribuir = carteiraPatrimonio;
+            if (valorAporteInput > 0 && carteiraPatrimonio.length > 0) {
+                const elegiveis = carteiraPatrimonio.filter(item => {
+                    if (item.classe === 'Renda Fixa') return true;
+                    const info = analise[normalizarTicker(item.nome)];
+                    if (!info) return true;
+                    return faseAtual === 'FASE_1' ? (info.bloco === 'base10' && !info.bateu) : (info.bloco === 'base100');
+                });
+                if (elegiveis.length > 0) listaParaDistribuir = elegiveis;
+            }
+
+            const resultado = calcularDistribuicaoInteligente(listaParaDistribuir, valorAporteInput);
+            if (valorAporteInput > 0) {
+                resultado.itens.forEach(x => {
+                    const info = analise[normalizarTicker(x.nome)];
+                    if (info && !info.bateu && info.faltamCotas > 0) {
+                        x.motivo = `Faltam ${info.faltamCotas} p/ 1 cota/mês · ${x.motivo}`;
+                    }
+                });
+            }
+
             ultimoPlanoAporte = resultado.itens;
-            const totalCarteira = resultado.itens.reduce((acc, x) => acc + x.saldoAtual, 0);
+            const totalCarteira = carteiraPatrimonio.reduce((acc, item) => {
+                const isRF = item.classe === 'Renda Fixa';
+                const preco = parseFloat(item.precoAtual) || 0;
+                const qtd = isRF ? 1 : (parseFloat(item.qtd) || 0);
+                return acc + (isRF ? preco : qtd * preco);
+            }, 0);
 
             document.getElementById('pat-total-carteira').innerText = `R$ ${totalCarteira.toFixed(2)}`;
             document.getElementById('pat-valor-alocado').innerText = `R$ ${resultado.totalAlocado.toFixed(2)}`;
@@ -2441,7 +2654,11 @@
 
             const coresPizza = ['#22c55e', '#3b82f6', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#ef4444'];
             document.getElementById('pizza-carteira-atual').innerHTML = gerarSvgPizza(
-                resultado.itens.map((x, idx) => ({ nome: x.nome, valor: x.saldoAtual, cor: coresPizza[idx % coresPizza.length] })),
+                carteiraPatrimonio.map((item, idx) => {
+                    const isRF = item.classe === 'Renda Fixa';
+                    const val = isRF ? (parseFloat(item.precoAtual) || 0) : (parseFloat(item.qtd) || 0) * (parseFloat(item.precoAtual) || 0);
+                    return { nome: item.nome, valor: val, cor: coresPizza[idx % coresPizza.length] };
+                }),
                 'CARTEIRA', `R$ ${totalCarteira.toFixed(2)}`, 'Cadastre ativos ou caixinhas para ver o gráfico.'
             );
             document.getElementById('pizza-aporte-sugerido').innerHTML = gerarSvgPizza(
@@ -2459,14 +2676,23 @@
 
             const destaques = [...resultado.itens].filter(x => x.aporteSugerido > 0).sort((a, b) => b.aporteSugerido - a.aporteSugerido);
             elResumo.innerHTML = (valorAporteInput > 0 && destaques.length > 0)
-                ? `Sugestão: <strong>R$ ${resultado.totalAlocado.toFixed(2)}</strong> distribuídos (sobra <strong>R$ ${resultado.sobra.toFixed(2)}</strong>) — ${destaques.slice(0, 3).map(d => `<strong>${d.nome}</strong>: R$ ${d.aporteSugerido.toFixed(2)}`).join(' · ')}.`
+                ? `<strong>${faseAtual === 'FASE_1' ? 'Fase 1 (Base 10)' : 'Fase 2 (Base 100 + CDI)'}:</strong> R$ ${resultado.totalAlocado.toFixed(2)} distribuídos (sobra/CDI: <strong>R$ ${resultado.sobra.toFixed(2)}</strong>) — ${destaques.slice(0, 3).map(d => `<strong>${d.nome}</strong>: R$ ${d.aporteSugerido.toFixed(2)}`).join(' · ')}.`
                 : `Digite um valor para investir e ver onde encaixa melhor.`;
 
-            elLista.innerHTML = resultado.itens.map(c => {
-                const tag = c.oportunidade === 'alta' ? `<span class="badge-obs badge-excelente">🔥 PRIOR.</span>` : `<span class="badge-obs badge-medio">${c.classe === 'Renda Fixa' ? 'CAIXA' : c.classe}</span>`;
-                const meta = c.isRF
-                    ? `<div>Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong></div>`
-                    : `<div>Valor: <strong style="color:var(--accent);">R$ ${c.preco.toFixed(2)}</strong> · Qtd: <strong>${c.qtd}</strong></div><div>Saldo: <strong style="color:var(--green);">R$ ${c.saldoAtual.toFixed(2)}</strong></div>`;
+            const mapaAporte = new Map(resultado.itens.map(x => [x.id, x]));
+            elLista.innerHTML = carteiraPatrimonio.map(c => {
+                const isRF = c.classe === 'Renda Fixa';
+                const preco = parseFloat(c.precoAtual) || 0;
+                const qtd = isRF ? 1 : (parseFloat(c.qtd) || 0);
+                const saldoAtual = isRF ? preco : Number((qtd * preco).toFixed(2));
+                const sug = mapaAporte.get(c.id);
+                const infoMagico = !isRF ? analise[normalizarTicker(c.nome)] : null;
+                const tag = infoMagico?.bateu
+                    ? `<span class="badge-obs badge-excelente">✅ 1 COTA/MÊS</span>`
+                    : (c.oportunidade === 'alta' ? `<span class="badge-obs badge-excelente">🔥 PRIOR.</span>` : `<span class="badge-obs badge-medio">${isRF ? 'CDI/CAIXA' : c.classe}</span>`);
+                const meta = isRF
+                    ? `<div>Saldo: <strong style="color:var(--green);">R$ ${saldoAtual.toFixed(2)}</strong></div>`
+                    : `<div>Valor: <strong style="color:var(--accent);">R$ ${preco.toFixed(2)}</strong> · Qtd: <strong>${qtd}</strong></div><div>Saldo: <strong style="color:var(--green);">R$ ${saldoAtual.toFixed(2)}</strong></div>${infoMagico ? `<div style="font-size:8.5px; color:#86efac;">Meta: ${infoMagico.metaCotas} cotas · R$${infoMagico.rendaMensalEst.toFixed(2)}/mês</div>` : ''}`;
                 return `
                     <div class="ativo-card-item">
                         <div>
@@ -2477,9 +2703,9 @@
                                     <button class="btn-del" onclick="removerAtivoPatrimonio(${c.id})" style="width:20px; height:20px; font-size:9px;">✕</button>
                                 </div>
                             </div>
-                            <div class="ativo-meta-linha">${meta}<div style="font-size:8.5px; color:#93c5fd;">${c.motivo}</div></div>
+                            <div class="ativo-meta-linha">${meta}<div style="font-size:8.5px; color:#93c5fd;">${sug?.motivo || ''}</div></div>
                         </div>
-                        ${c.aporteSugerido > 0 ? `<div class="sugestao-aporte-linha"><span>Aporte: <strong style="color:var(--green);">R$ ${c.aporteSugerido.toFixed(2)}</strong></span><button onclick="aplicarAporteSugeridoItem(${c.id})" style="background:var(--green); color:#052e16; border:none; padding:4px; border-radius:7px; font-weight:800; font-size:8.5px; cursor:pointer;">+ APLICAR</button></div>` : ''}
+                        ${sug && sug.aporteSugerido > 0 ? `<div class="sugestao-aporte-linha"><span>Aporte: <strong style="color:var(--green);">R$ ${sug.aporteSugerido.toFixed(2)}</strong></span><button onclick="aplicarAporteSugeridoItem(${c.id})" style="background:var(--green); color:#052e16; border:none; padding:4px; border-radius:7px; font-weight:800; font-size:8.5px; cursor:pointer;">+ APLICAR</button></div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -2848,7 +3074,7 @@
                     config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) + diffKm);
                     db[idx] = { ...antigo, bruto: bruto.toFixed(2), km, eficiencia: calc.eficiencia.toFixed(2), obs: calc.obsTexto, lucroDia: calc.lucroTotalDia, b99, bUber };
                 }
-                cancelarEdicaoLancamento(); salvarNoFirebase(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador();
+                cancelarEdicaoLancamento(); salvarNoFirebase(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador(); renderPatrimonio();
                 return;
             }
 
@@ -2890,7 +3116,7 @@
                 const el = document.getElementById(id); if (el) el.value = '';
             });
 
-            salvarNoFirebase(); limparRascunhoLancamento(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador();
+            salvarNoFirebase(); limparRascunhoLancamento(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador(); renderPatrimonio();
         }
 
         function enviarRelatorioWhatsApp() {
@@ -2917,7 +3143,7 @@
             if (confirm('Excluir lançamento?')) {
                 if (String(document.getElementById('edit_lancamento_id').value) === String(db[i]?.id)) cancelarEdicaoLancamento();
                 db.splice(i, 1);
-                salvarNoFirebase(); renderTable(); renderGerenciador(); atualizarInterfaceDinamica();
+                salvarNoFirebase(); renderTable(); renderGerenciador(); atualizarInterfaceDinamica(); renderPatrimonio();
             }
         }
 
@@ -3134,7 +3360,7 @@
                     if (c.pendenteFixo) pendenteFixo = c.pendenteFixo;
                     if (c.baseTanqueCheio) baseTanqueCheio = c.baseTanqueCheio;
                     if (Array.isArray(c.abastecimentos)) abastecimentos = c.abastecimentos;
-                    if (c.config) config = c.config;
+                    if (c.config) config = { ...config, ...c.config };
                     if (c.gastosMensais) gastosMensais = c.gastosMensais;
                     if (Array.isArray(c.carteiraPatrimonio)) carteiraPatrimonio = c.carteiraPatrimonio;
                     if (c.cotacoesCache) cotacoesCache = c.cotacoesCache;
