@@ -202,6 +202,15 @@
         }
         .btn-add:active { transform: scale(0.98); }
 
+        .btn-clear-all {
+            width: 100%; padding: 11px; background: var(--accent-soft);
+            border: 1px solid rgba(245, 158, 11, 0.5); color: #fcd34d;
+            font-weight: 800; border-radius: 12px; cursor: pointer;
+            font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+            margin-top: 8px;
+        }
+        .btn-clear-all:active { transform: scale(0.98); }
+
         .btn-whatsapp {
             width: 100%; padding: 10px; background: rgba(16, 185, 129, 0.14);
             border: 1px solid rgba(16, 185, 129, 0.45); color: #6ee7b7;
@@ -673,6 +682,7 @@
                     <input type="text" id="obs" placeholder="Aguardando dados..." readonly style="color: var(--accent); background: #070709; font-weight: 800;">
 
                     <button class="btn-add" id="btn-registrar-lancamento" onclick="registrar()">REGISTRAR LANÇAMENTO</button>
+                    <button type="button" class="btn-clear-all" id="btn-limpar-tudo-inicial" onclick="limparTudoNaInicial()">🧹 LIMPAR TUDO (INCLUSIVE ÚLTIMO LANÇAMENTO)</button>
                     <button id="btn-cancelar-lancamento" onclick="cancelarEdicaoLancamento()" style="display:none; width:100%; background:#18181f; color:#fff; border:1px solid var(--border-color); padding:10px; border-radius:12px; cursor:pointer; font-weight:700; font-size:11px; margin-top:8px;">CANCELAR EDIÇÃO</button>
                     <button class="btn-whatsapp" onclick="enviarRelatorioWhatsApp()">💬 Enviar Resumo no WhatsApp</button>
                 </div>
@@ -721,6 +731,7 @@
                     </div>
 
                     <button class="btn-add" style="background: var(--blue); color: #fff;" onclick="registrarEntradaFixa()">💼 REGISTRAR E SEPARAR</button>
+                    <button type="button" class="btn-clear-all" onclick="limparTudoNaInicial()">🧹 LIMPAR TUDO (INCLUSIVE ÚLTIMO LANÇAMENTO)</button>
                 </div>
             </div>
 
@@ -1329,6 +1340,55 @@
         let contaParaExcluirId = null;
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+        /* ================= LIMPAR TUDO NA INICIAL (INCLUSIVE ÚLTIMO LANÇAMENTO) ================= */
+        function limparTudoNaInicial() {
+            const temUltimo = db.length > 0;
+            if (temUltimo && !confirm('Limpar campos e apagar o último lançamento registrado?')) {
+                return;
+            }
+
+            if (temUltimo) {
+                const ultimo = db[0];
+                if (ultimo && ultimo.tipoRegistro !== 'fixo') {
+                    const kmUltimo = parseFloat(ultimo.km) || 0;
+                    const invUltimo = parseFloat(ultimo.fatiaInvestDia || 0) || 0;
+                    config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) - kmUltimo);
+                    config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) - kmUltimo);
+                    acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - invUltimo).toFixed(2));
+                }
+                db.shift();
+            }
+
+            document.getElementById('edit_lancamento_id').value = '';
+            ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','km_dia','bruto','obs',
+             'fixo_salario','fixo_vt','fixo_va','fixo_extras','fixo_descontos','fixo_total_liquido'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            document.getElementById('banner-editando-lancamento').style.display = 'none';
+            document.getElementById('btn-registrar-lancamento').innerText = "REGISTRAR LANÇAMENTO";
+            document.getElementById('btn-cancelar-lancamento').style.display = 'none';
+
+            try { localStorage.removeItem(getRascunhoKey()); } catch (e) {}
+            if (dbRef && currentUid) dbRef.child('rascunhoLancamento').remove();
+
+            const tFixo = obterTotaisRascunhoFixo();
+            const elC = document.getElementById('prev-fixo-caixas');
+            const elP = document.getElementById('prev-fixo-pessoal');
+            const elS = document.getElementById('prev-fixo-sobra');
+            if (elC) elC.innerText = `R$ ${tFixo.valorCaixas.toFixed(2)}`;
+            if (elP) elP.innerText = `R$ ${tFixo.valorPessoal.toFixed(2)}`;
+            if (elS) elS.innerText = `R$ ${tFixo.valorSobra.toFixed(2)}`;
+
+            salvarNoFirebase();
+            atualizarPreviaDivisaoLucro();
+            atualizarInterfaceDinamica();
+            renderTable();
+            renderGerenciador();
+            renderPatrimonio();
+        }
 
         /* ================= DIVISÃO DO LUCRO NA HORA DO LANÇAMENTO ================= */
         function lerPercentualInvestimentoAtual() {
@@ -2270,8 +2330,8 @@
         }
 
         function calcularCustoKmAutomatico() {
-            const kmMes = parseFloat(document.getElementById('cfg_km_mes').value) || 2860;
-            const totalGastosMes = gastosMensais.filter(g => g.ativo).reduce((acc, g) => acc + g.valor, 0);
+            const kmMes = parseFloat(document.getElementById('cfg_km_mes').value) || parseFloat(config.kmMes) || 2860;
+            const totalGastosMes = gastosMensais.filter(g => g.ativo).reduce((acc, g) => acc + (parseFloat(g.valor) || 0), 0);
             return kmMes > 0 ? (totalGastosMes / kmMes) : 0;
         }
 
@@ -2280,6 +2340,7 @@
             document.getElementById('bloco-auto').style.display = auto ? 'block' : 'none';
             document.getElementById('bloco-manual-km').style.display = auto ? 'none' : 'block';
             atualizarPreviewConfig();
+            atualizarPreviaDivisaoLucro();
         }
 
         function atualizarPreviewConfig() {
@@ -2858,7 +2919,7 @@
                 gastosMensais.push({ id: novoId, nome, emoji, cor, valor, tipo, ativo: true });
                 if (cofresGerais[novoId] === undefined) cofresGerais[novoId] = 0;
             }
-            cancelarEdicaoGasto(); salvarNoFirebase(); renderPainelGastos(); atualizarInterfaceDinamica(); atualizarPreviewConfig();
+            cancelarEdicaoGasto(); salvarNoFirebase(); renderPainelGastos(); atualizarInterfaceDinamica(); atualizarPreviewConfig(); atualizarPreviaDivisaoLucro();
         }
 
         function editarGasto(id) {
@@ -2892,13 +2953,13 @@
         function removerGasto(id) {
             if (confirm('Excluir caixinha?')) {
                 gastosMensais = gastosMensais.filter(g => g.id !== id);
-                salvarNoFirebase(); renderPainelGastos(); atualizarInterfaceDinamica(); atualizarPreviewConfig();
+                salvarNoFirebase(); renderPainelGastos(); atualizarInterfaceDinamica(); atualizarPreviewConfig(); atualizarPreviaDivisaoLucro();
             }
         }
 
         function alternarGastoAtivo(id) {
             const g = gastosMensais.find(x => x.id === id);
-            if (g) { g.ativo = !g.ativo; salvarNoFirebase(); atualizarInterfaceDinamica(); atualizarPreviewConfig(); }
+            if (g) { g.ativo = !g.ativo; salvarNoFirebase(); atualizarInterfaceDinamica(); atualizarPreviewConfig(); atualizarPreviaDivisaoLucro(); }
         }
 
         function renderPainelGastos() {
@@ -3117,18 +3178,34 @@
             document.getElementById('bruto').value = (b99 + uber) > 0 ? (b99 + uber).toFixed(2) : '';
         }
 
+        function obterCustoKmAtivoConfig() {
+            const usaAuto = document.getElementById('cfg_modo_auto')
+                ? document.getElementById('cfg_modo_auto').checked
+                : (config.modoAuto !== false);
+
+            if (usaAuto) {
+                return calcularCustoKmAutomatico();
+            }
+
+            const manualInput = parseFloat(document.getElementById('cfg_custo_manual')?.value);
+            if (!isNaN(manualInput) && manualInput >= 0) return manualInput;
+            const manualCfg = parseFloat(config.custoManual);
+            if (!isNaN(manualCfg) && manualCfg >= 0) return manualCfg;
+            return calcularCustoKmAutomatico();
+        }
+
         function calcularMetricasLancamento(b99, bUber, km) {
             const bruto = b99 + bUber;
             const ativos = gastosMensais.filter(g => g.ativo);
-            const custoKmUtilizado = config.modoAuto !== false ? calcularCustoKmAutomatico() : (parseFloat(config.custoManual) || 0.50);
-            const somaGastos = ativos.reduce((acc, g) => acc + g.valor, 0);
+            const custoKmUtilizado = obterCustoKmAtivoConfig();
+            const somaGastos = ativos.reduce((acc, g) => acc + (parseFloat(g.valor) || 0), 0);
             let totalCustosGerais = 0;
             const itens99 = {}, itensUber = {};
             const peso99 = bruto > 0 ? (b99 / bruto) : 0;
             const pesoUber = bruto > 0 ? (bUber / bruto) : 0;
 
             ativos.forEach(g => {
-                const proporcao = somaGastos > 0 ? (g.valor / somaGastos) : (ativos.length > 0 ? 1 / ativos.length : 0);
+                const proporcao = somaGastos > 0 ? ((parseFloat(g.valor) || 0) / somaGastos) : (ativos.length > 0 ? 1 / ativos.length : 0);
                 const valorItemDia = km * (custoKmUtilizado * proporcao);
                 totalCustosGerais += valorItemDia;
                 itens99[g.id] = Number((valorItemDia * peso99).toFixed(2));
@@ -3137,8 +3214,20 @@
 
             const lucroTotalDia = bruto - totalCustosGerais;
             const eficiencia = km > 0 ? (bruto / km) : 0;
-            const obsTexto = eficiencia < 1.50 ? "RUIM" : (eficiencia < 2.00 ? "MÉDIO" : "EXCELENTE");
-            return { bruto, lucroTotalDia, eficiencia, obsTexto, itens99, itensUber };
+            const multiplicadorSobreCusto = custoKmUtilizado > 0 ? (eficiencia / custoKmUtilizado) : (lucroTotalDia > 0 ? 2.5 : 0);
+
+            let obsTexto = "MÉDIO";
+            if (km <= 0 || bruto <= 0) {
+                obsTexto = "MÉDIO";
+            } else if (lucroTotalDia <= 0 || multiplicadorSobreCusto < 1.35) {
+                obsTexto = "RUIM";
+            } else if (multiplicadorSobreCusto < 2.1) {
+                obsTexto = "MÉDIO";
+            } else {
+                obsTexto = "EXCELENTE";
+            }
+
+            return { bruto, lucroTotalDia, eficiencia, obsTexto, itens99, itensUber, custoKmUtilizado };
         }
 
         function editarLancamento(idx) {
