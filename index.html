@@ -56,6 +56,8 @@
             --blue-soft: rgba(59, 130, 246, 0.14);
             --accent: #f59e0b;
             --accent-soft: rgba(245, 158, 11, 0.14);
+            --purple: #a855f7;
+            --purple-soft: rgba(168, 85, 247, 0.15);
             --red: #ef4444;
             --text: #f4f4f6;
             --text-muted: #a1a1aa;
@@ -181,6 +183,7 @@
         .pill-green { background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.35); }
         .pill-blue { background: var(--blue-soft); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
         .pill-amber { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(245,158,11,0.35); }
+        .pill-purple { background: var(--purple-soft); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); }
 
         label {
             display: block; font-size: 9px; color: var(--text-muted);
@@ -271,6 +274,10 @@
             border-color: rgba(59, 130, 246, 0.5);
             background: var(--blue-soft); color: #93c5fd;
         }
+        .chave-modo-btn.is-off {
+            border-color: var(--border-color);
+            background: #141418; color: var(--text-muted);
+        }
 
         .divisao-fixo-grid {
             display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
@@ -299,7 +306,7 @@
 
         .split-preview-box {
             background: #0c0c0f;
-            border: 1px solid rgba(34, 197, 94, 0.3);
+            border: 1px solid rgba(168, 85, 247, 0.35);
             border-radius: 14px;
             padding: 10px;
             margin-bottom: 10px;
@@ -323,7 +330,7 @@
             font-size: 12px !important;
             font-weight: 800;
             text-align: center;
-            color: var(--accent) !important;
+            color: #d8b4fe !important;
         }
 
         .bloco-plataforma {
@@ -362,6 +369,11 @@
             background: #0c0c0f; border: 1px solid var(--border-color);
             border-radius: 12px; padding: 8px; display: flex;
             flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0;
+        }
+        .caixinha-pill-invest {
+            background: rgba(168, 85, 247, 0.08);
+            border: 1px solid rgba(168, 85, 247, 0.38);
+            border-left: 3px solid var(--purple) !important;
         }
         .caixinha-nome {
             font-size: 10px; font-weight: 700; color: #fff;
@@ -532,7 +544,7 @@
 
             <div id="vitrine-descricao" style="font-size: 11px; color: #d4d4d8; text-align: left; background: #0c0c0f; border: 1px solid var(--border-color); padding: 12px; border-radius: 12px; margin-bottom: 12px; line-height: 1.5;">
                 ✅ Controle diário por KM para 99 e Uber.<br>
-                ✅ Separação automática do lucro: fatia de investimento vs. seu dia a dia.<br>
+                ✅ Caixinha de Investimento opcional com baixa individual ou geral.<br>
                 ✅ Abastecimento por litro a partir do KM de tanque cheio.<br>
                 ✅ Cofres, contas, calendário e carteira de investimentos.
             </div>
@@ -647,12 +659,12 @@
                         <div><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km" oninput="onInputRascunho()"></div>
                     </div>
 
-                    <!-- PRÉVIA NA HORA DO LUCRO -> CAIXINHA DE INVESTIMENTO vs. SEU DIA A DIA -->
-                    <div class="split-preview-box">
+                    <!-- PRÉVIA NA HORA DO LUCRO -> CAIXINHA DE INVESTIMENTO vs. SEU DIA A DIA (APARECE SÓ QUANDO ATIVADO) -->
+                    <div class="split-preview-box" id="bloco-previa-invest-lancamento" style="display:none;">
                         <div class="split-preview-head">
-                            <span style="font-size:9px; font-weight:800; color:var(--green); text-transform:uppercase;">💎 Divisão do Lucro Líquido</span>
+                            <span style="font-size:9px; font-weight:800; color:#d8b4fe; text-transform:uppercase;">💎 Separar p/ Investimento</span>
                             <div class="split-preview-pct">
-                                <span style="font-size:8.5px; color:var(--text-muted); font-weight:700;">% INVEST.:</span>
+                                <span style="font-size:8.5px; color:var(--text-muted); font-weight:700;">% LUCRO:</span>
                                 <input type="number" id="lanc_pct_invest" min="0" max="95" step="1" value="35" oninput="atualizarPreviaDivisaoLucro()">
                             </div>
                         </div>
@@ -662,8 +674,8 @@
                                 <strong id="prev-lanc-lucro" style="color:#fff;">R$ 0,00</strong>
                             </div>
                             <div class="divisao-fixo-card">
-                                <span>P/ Caixinha Invest.</span>
-                                <strong id="prev-lanc-invest" style="color:var(--accent);">R$ 0,00</strong>
+                                <span>Caixinha Invest.</span>
+                                <strong id="prev-lanc-invest" style="color:#d8b4fe;">R$ 0,00</strong>
                             </div>
                             <div class="divisao-fixo-card">
                                 <span>Seu Dia a Dia</span>
@@ -671,9 +683,9 @@
                             </div>
                         </div>
                         <div style="display:flex; justify-content:space-between; align-items:center; font-size:9px; color:var(--text-muted);">
-                            <span>Acumulado p/ fim de semana: <strong style="color:var(--accent);" id="acumulado-semana-invest-txt">R$ 0,00</strong></span>
-                            <button type="button" onclick="enviarAcumuladoSemanaParaAporte()" style="background:var(--green-soft); color:var(--green); border:1px solid rgba(34,197,94,0.4); padding:4px 8px; border-radius:8px; font-weight:800; font-size:8.5px; text-transform:uppercase; cursor:pointer;">
-                                Ir p/ Aporte →
+                            <span>Já baixado p/ semana: <strong style="color:var(--green);" id="acumulado-semana-invest-txt">R$ 0,00</strong></span>
+                            <button type="button" onclick="enviarAcumuladoSemanaParaAporte()" style="background:var(--purple-soft); color:#d8b4fe; border:1px solid rgba(168,85,247,0.45); padding:4px 8px; border-radius:8px; font-weight:800; font-size:8.5px; text-transform:uppercase; cursor:pointer;">
+                                Investir / Aportar →
                             </button>
                         </div>
                     </div>
@@ -742,18 +754,18 @@
                     <span class="pill-tag pill-blue" id="badge-resumo-modo">MOTO / APPS</span>
                 </div>
 
-                <div class="summary-strip">
+                <div class="summary-strip" id="strip-resumo-diario">
                     <div class="summary-cell">
                         <span id="lbl-card-1">Seu Dia a Dia</span>
                         <strong id="res-eficiencia" style="color:var(--green);">R$ 0,00</strong>
                     </div>
-                    <div class="summary-cell">
+                    <div class="summary-cell" id="cell-card-2-invest">
                         <span id="lbl-card-2">P/ Investir (Sem.)</span>
-                        <strong id="res-lucro-dia" style="color:var(--accent);">R$ 0,00</strong>
+                        <strong id="res-lucro-dia" style="color:#d8b4fe;">R$ 0,00</strong>
                     </div>
                     <div class="summary-cell">
                         <span id="lbl-card-3">P/ Cofres</span>
-                        <strong id="res-total-caixinhas-geral" style="color:var(--green);">R$ 0,00</strong>
+                        <strong id="res-total-caixinhas-geral" style="color:var(--accent);">R$ 0,00</strong>
                     </div>
                 </div>
 
@@ -1059,6 +1071,16 @@
         <!-- ABA PATRIMÔNIO -->
         <div id="patrimonio" class="container">
             <div class="card" id="bloco-meta-2027-inteligente">
+                <div class="chave-modo-box" style="margin-bottom: 10px;">
+                    <div class="chave-modo-texto">
+                        <span class="chave-modo-titulo" id="lbl-status-invest-pat">💎 Separação para Investir</span>
+                        <span class="chave-modo-desc" id="desc-status-invest-pat">Ative quando quiser separar parte do lucro nos lançamentos</span>
+                    </div>
+                    <button type="button" class="chave-modo-btn" id="btn-toggle-invest-pat" onclick="alternarInvestimentoAtivo()">
+                        <span id="txt-toggle-invest-pat">DESATIVADO</span>
+                    </button>
+                </div>
+
                 <div class="section-head">
                     <span class="section-title" style="color: var(--green);">🧠 MOTOR META 2027 (CAIXINHA SEMANAL + FIIs)</span>
                     <span class="pill-tag pill-amber" id="badge-fase-meta-2027">FASE 1 · BASE 10</span>
@@ -1073,7 +1095,7 @@
                         <input type="number" id="cfg_pct_lucro_investir" min="0" max="95" step="1" value="35" oninput="salvarPctLucroInvestir()" style="margin-bottom:0;">
                     </div>
                     <div class="summary-cell" style="justify-content:center;">
-                        <span>Acumulado p/ Fim de Semana</span>
+                        <span>Baixado p/ Fim de Semana</span>
                         <strong id="res-lucro-dia-a-dia" style="color:var(--accent);">R$ 0,00</strong>
                     </div>
                 </div>
@@ -1207,6 +1229,14 @@
                 <label>Modelo</label>
                 <input type="text" id="cfg_moto_modelo" placeholder="Yamaha Lander 250">
 
+                <div class="mode-box" style="background:#0c0c0f; padding:12px; border-radius:12px; border:1px solid rgba(168,85,247,0.35); margin-bottom:10px;">
+                    <label style="color:#d8b4fe;">💎 CAIXINHA DE INVESTIMENTO</label>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <span style="font-size:10px; color:var(--text-muted);">Ativar separação p/ investir nos lançamentos</span>
+                        <input type="checkbox" id="cfg_investimento_ativo" onchange="alternarInvestimentoAtivo(this.checked)" style="width:18px; height:18px; accent-color:var(--purple); margin:0;">
+                    </div>
+                </div>
+
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div><label>Meta Diária Uber (R$)</label><input type="number" id="cfg_meta_uber" step="0.01" placeholder="0,00" oninput="atualizarPreviewConfig()"></div>
                     <div><label>Meta Diária 99 (R$)</label><input type="number" id="cfg_meta_99" step="0.01" placeholder="0,00" oninput="atualizarPreviewConfig()"></div>
@@ -1315,7 +1345,8 @@
         let config = {
             tipoVeiculo: "Moto", condutor: "", motoModelo: "", kmLitro: 28, precoLitro: 5.89, kmMes: 2860,
             modoAuto: true, custoManual: 0.50, metaOleo: 3000, tripOleo: 0, tripGeral: 0, metaUber: 0, meta99: 0, periodoMeta: "mensal",
-            pctLucroInvestir: 35
+            pctLucroInvestir: 35,
+            investimentoAtivo: false
         };
 
         let gastosMensais = [
@@ -1329,8 +1360,8 @@
 
         let db = [];
         let cofresGerais = { 1: 0, 2: 0 };
-        let pendente99 = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, ultimaCarteiraApp: 0 };
-        let pendenteUber = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, ultimaCarteiraApp: 0 };
+        let pendente99 = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, investPendente: 0, ultimaCarteiraApp: 0 };
+        let pendenteUber = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, investPendente: 0, ultimaCarteiraApp: 0 };
         let contasCadastradas = [];
         let historicoSaidas = [];
 
@@ -1340,6 +1371,54 @@
         let contaParaExcluirId = null;
 
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+        /* ================= CHAVE ATIVAR / DESATIVAR INVESTIMENTO ================= */
+        function isInvestimentoAtivo() {
+            return config.investimentoAtivo === true;
+        }
+
+        function alternarInvestimentoAtivo(novoEstado) {
+            config.investimentoAtivo = typeof novoEstado === 'boolean' ? novoEstado : !isInvestimentoAtivo();
+            aplicarEstadoInvestimentoUI();
+            salvarNoFirebase();
+            atualizarPreviaDivisaoLucro();
+            atualizarInterfaceDinamica();
+            renderPatrimonio();
+        }
+
+        function aplicarEstadoInvestimentoUI() {
+            const ativo = isInvestimentoAtivo();
+
+            const blocoPrevia = document.getElementById('bloco-previa-invest-lancamento');
+            if (blocoPrevia) blocoPrevia.style.display = (ativo && modoRegimeAtivo === 'moto') ? 'block' : 'none';
+
+            const cellCard2 = document.getElementById('cell-card-2-invest');
+            const stripResumo = document.getElementById('strip-resumo-diario');
+            if (cellCard2) {
+                cellCard2.style.display = (ativo || modoRegimeAtivo === 'fixo') ? 'flex' : 'none';
+            }
+            if (stripResumo) {
+                stripResumo.style.gridTemplateColumns = (!ativo && modoRegimeAtivo === 'moto') ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
+            }
+
+            const chkCfg = document.getElementById('cfg_investimento_ativo');
+            if (chkCfg) chkCfg.checked = ativo;
+
+            const btnPat = document.getElementById('btn-toggle-invest-pat');
+            const txtPat = document.getElementById('txt-toggle-invest-pat');
+            const descPat = document.getElementById('desc-status-invest-pat');
+            if (btnPat) {
+                btnPat.classList.toggle('is-off', !ativo);
+            }
+            if (txtPat) {
+                txtPat.innerText = ativo ? '✅ ATIVADO' : '⏸️ DESATIVADO';
+            }
+            if (descPat) {
+                descPat.innerText = ativo
+                    ? 'Ativo nos lançamentos · Aparece na 99 e Uber para baixa manual ou geral'
+                    : 'Desativado · Não aparece na tela de lançamento (100% do lucro vai pro seu dia a dia)';
+            }
+        }
 
         /* ================= LIMPAR TUDO NA INICIAL (INCLUSIVE ÚLTIMO LANÇAMENTO) ================= */
         function limparTudoNaInicial() {
@@ -1352,10 +1431,18 @@
                 const ultimo = db[0];
                 if (ultimo && ultimo.tipoRegistro !== 'fixo') {
                     const kmUltimo = parseFloat(ultimo.km) || 0;
-                    const invUltimo = parseFloat(ultimo.fatiaInvestDia || 0) || 0;
+                    const inv99Ultimo = parseFloat(ultimo.fatiaInvest99 || 0) || 0;
+                    const invUberUltimo = parseFloat(ultimo.fatiaInvestUber || 0) || 0;
                     config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) - kmUltimo);
                     config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) - kmUltimo);
-                    acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - invUltimo).toFixed(2));
+
+                    if (inv99Ultimo > 0 || invUberUltimo > 0) {
+                        pendente99.investPendente = Number(Math.max(0, (parseFloat(pendente99.investPendente) || 0) - inv99Ultimo).toFixed(2));
+                        pendenteUber.investPendente = Number(Math.max(0, (parseFloat(pendenteUber.investPendente) || 0) - invUberUltimo).toFixed(2));
+                    } else {
+                        const invUltimo = parseFloat(ultimo.fatiaInvestDia || 0) || 0;
+                        acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - invUltimo).toFixed(2));
+                    }
                 }
                 db.shift();
             }
@@ -1392,6 +1479,7 @@
 
         /* ================= DIVISÃO DO LUCRO NA HORA DO LANÇAMENTO ================= */
         function lerPercentualInvestimentoAtual() {
+            if (!isInvestimentoAtivo()) return 0;
             const elLanc = document.getElementById('lanc_pct_invest');
             const elPat = document.getElementById('cfg_pct_lucro_investir');
             const raw = elLanc && elLanc.value !== '' ? parseFloat(elLanc.value) : (elPat && elPat.value !== '' ? parseFloat(elPat.value) : parseFloat(config.pctLucroInvestir));
@@ -1409,6 +1497,8 @@
         }
 
         function atualizarPreviaDivisaoLucro() {
+            if (!isInvestimentoAtivo()) return;
+
             const elLanc = document.getElementById('lanc_pct_invest');
             if (elLanc && elLanc.value !== '') {
                 sincronizarPercentualSemTravar(elLanc.value, 'lanc');
@@ -1740,9 +1830,10 @@
                     badgeModo.className = 'pill-tag pill-green';
                 }
                 if (lbl1) lbl1.innerText = 'Seu Dia a Dia';
-                if (lbl2) lbl2.innerText = 'P/ Investir (Sem.)';
+                if (lbl2) lbl2.innerText = 'Invest. (Baixado)';
             }
 
+            aplicarEstadoInvestimentoUI();
             atualizarPreviaDivisaoLucro();
             atualizarInterfaceDinamica();
             calcularAbastecimentoLitros();
@@ -2039,7 +2130,7 @@
         function aplicarDadosRascunhoNosCampos(r, sobrescrever = false) {
             if (!r) return;
             if (r.modoRegimeAtivo === 'fixo' || r.modoRegimeAtivo === 'moto') modoRegimeAtivo = r.modoRegimeAtivo;
-            if (r.pctLucroInvestir !== undefined) {
+            if (r.pctLucroInvestir !== undefined && r.pctLucroInvestir > 0) {
                 sincronizarPercentualSemTravar(r.pctLucroInvestir, 'init');
             }
 
@@ -2226,8 +2317,8 @@
                     }
                     if (data.db) db = data.db;
                     if (data.cofresGerais) cofresGerais = data.cofresGerais;
-                    if (data.pendente99) pendente99 = data.pendente99;
-                    if (data.pendenteUber) pendenteUber = data.pendenteUber;
+                    if (data.pendente99) pendente99 = { ...pendente99, ...data.pendente99 };
+                    if (data.pendenteUber) pendenteUber = { ...pendenteUber, ...data.pendenteUber };
                     if (!pendente99.itens) pendente99.itens = {};
                     if (!pendente99.abatidos) pendente99.abatidos = {};
                     if (!pendenteUber.itens) pendenteUber.itens = {};
@@ -2321,6 +2412,7 @@
             document.getElementById('cfg_periodo_meta').value = config.periodoMeta || "mensal";
 
             sincronizarPercentualSemTravar(config.pctLucroInvestir ?? 35, 'init');
+            aplicarEstadoInvestimentoUI();
 
             const icone = config.tipoVeiculo === 'Carro' ? '🚗' : '🏍️';
             const lblTopo = document.getElementById('label-moto-topo');
@@ -2384,6 +2476,7 @@
             config.tipoVeiculo = document.getElementById('cfg_tipo_veiculo').value;
             config.condutor = document.getElementById('cfg_condutor').value;
             config.motoModelo = document.getElementById('cfg_moto_modelo').value;
+            config.investimentoAtivo = document.getElementById('cfg_investimento_ativo')?.checked === true;
             config.kmLitro = parseFloat(document.getElementById('cfg_km_litro').value) || 28;
             config.precoLitro = parseFloat(document.getElementById('cfg_preco_litro').value) || 5.89;
             config.kmMes = parseFloat(document.getElementById('cfg_km_mes').value) || 2860;
@@ -2397,6 +2490,8 @@
             config.periodoMeta = document.getElementById('cfg_periodo_meta').value;
             baseTanqueCheio.mediaKmL = config.kmLitro;
             salvarNoFirebase();
+            aplicarEstadoInvestimentoUI();
+            atualizarInterfaceDinamica();
             alert('Configurações salvas!');
             trocarTab('diario');
         }
@@ -2651,7 +2746,7 @@
             const input = document.getElementById('pat_valor_aporte_input');
             if (!input) return;
             if (acumSem <= 0) {
-                alert('Ainda não há valor acumulado na caixinha de investimento desta semana. Você também pode digitar um valor manualmente.');
+                alert('Ainda não há valor baixado da caixinha de investimento esta semana. Dê baixa na caixinha 💎 Investimento na tela inicial ou digite um valor manualmente.');
                 return;
             }
             input.value = acumSem.toFixed(2);
@@ -2768,7 +2863,7 @@
             const todosBase10Bateram = ['CPTS11', 'GARE11', 'MXRF11'].every(t => analise[t].bateu);
             const faseAtual = todosBase10Bateram ? 'FASE_2' : 'FASE_1';
 
-            const pctInv = lerPercentualInvestimentoAtual();
+            const pctInv = Math.max(0, Math.min(95, parseFloat(config.pctLucroInvestir) || 35));
             const acumSem = Number((parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2));
 
             const elDiaADia = document.getElementById('res-lucro-dia-a-dia');
@@ -2785,8 +2880,8 @@
 
             if (statusEl) {
                 statusEl.innerHTML = faseAtual === 'FASE_1'
-                    ? `Fatia configurada: <strong>${pctInv}%</strong> do lucro líquido · Acumulado na caixinha p/ o fim de semana: <strong style="color:var(--accent);">R$ ${acumSem.toFixed(2)}</strong>.`
-                    : `<strong>Base 10 destravado!</strong> Acumulado da semana: <strong style="color:var(--green);">R$ ${acumSem.toFixed(2)}</strong> (${pctInv}% do lucro) → focado em <strong>KNCR11, VISC11, HGLG11 + CDI</strong>.`;
+                    ? `Fatia configurada: <strong>${pctInv}%</strong> do lucro líquido · Já baixado p/ investir: <strong style="color:var(--green);">R$ ${acumSem.toFixed(2)}</strong>.`
+                    : `<strong>Base 10 destravado!</strong> Já baixado: <strong style="color:var(--green);">R$ ${acumSem.toFixed(2)}</strong> (${pctInv}% do lucro) → focado em <strong>KNCR11, VISC11, HGLG11 + CDI</strong>.`;
             }
 
             if (gridEl) {
@@ -2983,6 +3078,7 @@
         function atualizarInterfaceDinamica() {
             const ativos = gastosMensais.filter(g => g.ativo);
             const isFixo = modoRegimeAtivo === 'fixo';
+            const investAtivo = isInvestimentoAtivo();
 
             let somaPendente = 0;
             ativos.forEach(g => {
@@ -2992,9 +3088,17 @@
                 somaPendente += v;
             });
 
+            const invPend99 = parseFloat(pendente99.investPendente || 0) || 0;
+            const invPendUber = parseFloat(pendenteUber.investPendente || 0) || 0;
+            const invPendTotal = Number((invPend99 + invPendUber).toFixed(2));
+
+            if (!isFixo && investAtivo) {
+                somaPendente = Number((somaPendente + invPendTotal).toFixed(2));
+            }
+
             const linGeral = document.getElementById('linhas-geral-caixinhas');
             if (linGeral) {
-                linGeral.innerHTML = ativos.map(g => {
+                let htmlGeral = ativos.map(g => {
                     const saldoRealCofre = parseFloat(cofresGerais[g.id] || 0) || 0;
                     const pItem = isFixo
                         ? (parseFloat(pendenteFixo.itens?.[g.id] || 0) || 0)
@@ -3006,6 +3110,17 @@
                         </div>
                     `;
                 }).join('');
+
+                if (!isFixo && investAtivo) {
+                    htmlGeral += `
+                        <div class="caixinha-pill-card caixinha-pill-invest">
+                            <div class="caixinha-nome">💎 Investimento</div>
+                            <div class="caixinha-sub">Baixado: <strong style="color:var(--green);">R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}</strong> · P/ separar: <strong style="color:#d8b4fe;">R$ ${invPendTotal.toFixed(2)}</strong></div>
+                        </div>
+                    `;
+                }
+
+                linGeral.innerHTML = htmlGeral;
             }
 
             document.getElementById('res-total-caixinhas-geral').innerText = `R$ ${somaPendente.toFixed(2)}`;
@@ -3018,16 +3133,18 @@
                 el2.style.color = '#93c5fd';
             } else {
                 const ultimoDiaADia = db.length > 0 && db[0].tipoRegistro !== 'fixo'
-                    ? (parseFloat(db[0].valorDiaADia ?? db[0].lucroDia ?? 0) || 0)
+                    ? (investAtivo
+                        ? (parseFloat(db[0].valorDiaADia ?? db[0].lucroDia ?? 0) || 0)
+                        : (parseFloat(db[0].lucroDia ?? 0) || 0))
                     : 0;
                 el1.innerText = `R$ ${ultimoDiaADia.toFixed(2)}`;
                 el2.innerText = `R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}`;
-                el2.style.color = 'var(--accent)';
+                el2.style.color = '#d8b4fe';
             }
 
             const lin99 = document.getElementById('linhas-dinamicas-99');
             if (lin99) {
-                lin99.innerHTML = ativos.map(g => {
+                let html99 = ativos.map(g => {
                     const valItem = pendente99.itens?.[g.id] || 0;
                     return `<div class="caixinha-pill-card" style="border-left: 3px solid ${g.cor};">
                         <div class="caixinha-nome">${g.emoji} ${g.nome}</div>
@@ -3038,11 +3155,23 @@
                         </div>
                     </div>`;
                 }).join('');
+
+                if (investAtivo) {
+                    html99 += `<div class="caixinha-pill-card caixinha-pill-invest">
+                        <div class="caixinha-nome">💎 Investimento</div>
+                        <div class="caixinha-sub">Sem.: R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}</div>
+                        <div class="caixinha-acoes">
+                            <input type="number" class="input-pill-valor" id="edit-99-invest" step="0.01" value="${invPend99.toFixed(2)}">
+                            <button class="btn-check-pill" onclick="darCheckInvestimento('99')" title="Separar investimento da 99">✓</button>
+                        </div>
+                    </div>`;
+                }
+                lin99.innerHTML = html99;
             }
 
             const linUb = document.getElementById('linhas-dinamicas-uber');
             if (linUb) {
-                linUb.innerHTML = ativos.map(g => {
+                let htmlUb = ativos.map(g => {
                     const valItem = pendenteUber.itens?.[g.id] || 0;
                     return `<div class="caixinha-pill-card" style="border-left: 3px solid ${g.cor};">
                         <div class="caixinha-nome">${g.emoji} ${g.nome}</div>
@@ -3053,6 +3182,18 @@
                         </div>
                     </div>`;
                 }).join('');
+
+                if (investAtivo) {
+                    htmlUb += `<div class="caixinha-pill-card caixinha-pill-invest">
+                        <div class="caixinha-nome">💎 Investimento</div>
+                        <div class="caixinha-sub">Sem.: R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}</div>
+                        <div class="caixinha-acoes">
+                            <input type="number" class="input-pill-valor" id="edit-ub-invest" step="0.01" value="${invPendUber.toFixed(2)}">
+                            <button class="btn-check-pill" onclick="darCheckInvestimento('uber')" title="Separar investimento da Uber">✓</button>
+                        </div>
+                    </div>`;
+                }
+                linUb.innerHTML = htmlUb;
             }
 
             const linFix = document.getElementById('linhas-dinamicas-fixo');
@@ -3146,6 +3287,29 @@
             salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
         }
 
+        function darCheckInvestimento(plat) {
+            const prefixo = plat === '99' ? '99' : 'ub';
+            const alvoPendente = plat === '99' ? pendente99 : pendenteUber;
+
+            gastosMensais.filter(g => g.ativo).forEach(g => {
+                const el = document.getElementById(`edit-${prefixo}-${g.id}`);
+                if (el) alvoPendente.itens[g.id] = Number((parseFloat(el.value) || 0).toFixed(2));
+            });
+
+            const inputInv = document.getElementById(`edit-${prefixo}-invest`);
+            const valBaixar = parseFloat(inputInv?.value) || 0;
+            if (valBaixar <= 0) { alert('Sem valor de investimento para separar.'); return; }
+
+            acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + valBaixar).toFixed(2));
+            alvoPendente.investPendente = 0;
+            if (inputInv) inputInv.value = "0.00";
+
+            salvarNoFirebase();
+            atualizarPreviaDivisaoLucro();
+            atualizarInterfaceDinamica();
+            renderPatrimonio();
+        }
+
         function baixarGeral99() {
             if (!pendente99.abatidos) pendente99.abatidos = {};
             gastosMensais.forEach(g => {
@@ -3155,8 +3319,12 @@
                     pendente99.abatidos[g.id] = Number(((pendente99.abatidos[g.id] || 0) + val).toFixed(2));
                 }
             });
-            pendente99 = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: pendente99.abatidos, ultimaCarteiraApp: 0 };
-            salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
+            const valInv99 = parseFloat(document.getElementById('edit-99-invest')?.value) || (parseFloat(pendente99.investPendente) || 0);
+            if (valInv99 > 0) {
+                acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + valInv99).toFixed(2));
+            }
+            pendente99 = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: pendente99.abatidos, investPendente: 0, ultimaCarteiraApp: 0 };
+            salvarNoFirebase(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica(); renderGerenciador(); renderPatrimonio();
         }
 
         function baixarGeralUber() {
@@ -3168,8 +3336,12 @@
                     pendenteUber.abatidos[g.id] = Number(((pendenteUber.abatidos[g.id] || 0) + val).toFixed(2));
                 }
             });
-            pendenteUber = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: pendenteUber.abatidos, ultimaCarteiraApp: 0 };
-            salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
+            const valInvUber = parseFloat(document.getElementById('edit-ub-invest')?.value) || (parseFloat(pendenteUber.investPendente) || 0);
+            if (valInvUber > 0) {
+                acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + valInvUber).toFixed(2));
+            }
+            pendenteUber = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: pendenteUber.abatidos, investPendente: 0, ultimaCarteiraApp: 0 };
+            salvarNoFirebase(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica(); renderGerenciador(); renderPatrimonio();
         }
 
         function calcularBrutoTotal() {
@@ -3227,7 +3399,7 @@
                 obsTexto = "EXCELENTE";
             }
 
-            return { bruto, lucroTotalDia, eficiencia, obsTexto, itens99, itensUber, custoKmUtilizado };
+            return { bruto, lucroTotalDia, eficiencia, obsTexto, itens99, itensUber, custoKmUtilizado, peso99, pesoUber };
         }
 
         function editarLancamento(idx) {
@@ -3285,9 +3457,12 @@
             if (bruto <= 0 || km <= 0) { alert('Preencha bruto e KM!'); return; }
 
             const calc = calcularMetricasLancamento(b99, bUber, km);
-            const pctInvest = lerPercentualInvestimentoAtual();
+            const investAtivo = isInvestimentoAtivo();
+            const pctInvest = investAtivo ? lerPercentualInvestimentoAtual() : 0;
             const lucroPositivo = Math.max(0, calc.lucroTotalDia);
-            const fatiaInvestDia = Number(((lucroPositivo * pctInvest) / 100).toFixed(2));
+            const fatiaInvestDia = investAtivo ? Number(((lucroPositivo * pctInvest) / 100).toFixed(2)) : 0;
+            const fatiaInvest99 = investAtivo ? Number((fatiaInvestDia * calc.peso99).toFixed(2)) : 0;
+            const fatiaInvestUber = investAtivo ? Number(Math.max(0, fatiaInvestDia - fatiaInvest99).toFixed(2)) : 0;
             const valorDiaADia = Number(Math.max(0, calc.lucroTotalDia - fatiaInvestDia).toFixed(2));
 
             document.getElementById('obs').value = calc.obsTexto;
@@ -3297,10 +3472,19 @@
                 if (idx !== -1) {
                     const antigo = db[idx];
                     const diffKm = km - (parseFloat(antigo.km) || 0);
-                    const diffInvest = fatiaInvestDia - (parseFloat(antigo.fatiaInvestDia || 0) || 0);
                     config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) + diffKm);
                     config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) + diffKm);
-                    acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) + diffInvest).toFixed(2));
+
+                    if (antigo.fatiaInvest99 !== undefined || antigo.fatiaInvestUber !== undefined) {
+                        const diff99 = fatiaInvest99 - (parseFloat(antigo.fatiaInvest99 || 0) || 0);
+                        const diffUb = fatiaInvestUber - (parseFloat(antigo.fatiaInvestUber || 0) || 0);
+                        pendente99.investPendente = Number(Math.max(0, (parseFloat(pendente99.investPendente) || 0) + diff99).toFixed(2));
+                        pendenteUber.investPendente = Number(Math.max(0, (parseFloat(pendenteUber.investPendente) || 0) + diffUb).toFixed(2));
+                    } else {
+                        const diffInvest = fatiaInvestDia - (parseFloat(antigo.fatiaInvestDia || 0) || 0);
+                        acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) + diffInvest).toFixed(2));
+                    }
+
                     db[idx] = {
                         ...antigo,
                         bruto: bruto.toFixed(2),
@@ -3309,6 +3493,8 @@
                         obs: calc.obsTexto,
                         lucroDia: calc.lucroTotalDia,
                         fatiaInvestDia,
+                        fatiaInvest99,
+                        fatiaInvestUber,
                         valorDiaADia,
                         pctInvest,
                         b99,
@@ -3321,7 +3507,6 @@
 
             config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
             config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
-            acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + fatiaInvestDia).toFixed(2));
 
             pendente99.abatidos = {};
             pendenteUber.abatidos = {};
@@ -3332,6 +3517,11 @@
                 pendente99.itens[g.id] = Number(((pendente99.itens[g.id] || 0) + (calc.itens99[g.id] || 0)).toFixed(2));
                 pendenteUber.itens[g.id] = Number(((pendenteUber.itens[g.id] || 0) + (calc.itensUber[g.id] || 0)).toFixed(2));
             });
+
+            if (investAtivo) {
+                pendente99.investPendente = Number(((parseFloat(pendente99.investPendente) || 0) + fatiaInvest99).toFixed(2));
+                pendenteUber.investPendente = Number(((parseFloat(pendenteUber.investPendente) || 0) + fatiaInvestUber).toFixed(2));
+            }
 
             pendente99.totalBrutoAcumulado = (pendente99.totalBrutoAcumulado || 0) + b99;
             pendenteUber.totalBrutoAcumulado = (pendenteUber.totalBrutoAcumulado || 0) + bUber;
@@ -3360,6 +3550,8 @@
                 obs: calc.obsTexto,
                 lucroDia: calc.lucroTotalDia,
                 fatiaInvestDia,
+                fatiaInvest99,
+                fatiaInvestUber,
                 valorDiaADia,
                 pctInvest,
                 b99,
@@ -3378,7 +3570,9 @@
             const u = db[0];
             const txt = u.tipoRegistro === 'fixo'
                 ? `💼 RESUMO FIXO: R$ ${u.bruto} (${u.data})`
-                : `🏍️ RESUMO: R$ ${u.bruto} | ${u.km} km | Seu dia a dia: R$ ${parseFloat(u.valorDiaADia ?? u.lucroDia ?? 0).toFixed(2)} | Caixinha Invest. (sem.): R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}`;
+                : (isInvestimentoAtivo()
+                    ? `🏍️ RESUMO: R$ ${u.bruto} | ${u.km} km | Seu dia a dia: R$ ${parseFloat(u.valorDiaADia ?? u.lucroDia ?? 0).toFixed(2)} | Caixinha Invest.: R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}`
+                    : `🏍️ RESUMO: R$ ${u.bruto} | ${u.km} km | Lucro Líquido: R$ ${parseFloat(u.lucroDia ?? 0).toFixed(2)}`);
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
         }
 
@@ -3387,8 +3581,8 @@
             if (modoRegimeAtivo === 'fixo') {
                 pendenteFixo = { totalBrutoAcumulado: 0, partePessoal: 0, sobraLivre: 0, itens: {}, abatidos: {} };
             } else {
-                pendente99 = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, ultimaCarteiraApp: 0 };
-                pendenteUber = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, ultimaCarteiraApp: 0 };
+                pendente99 = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, investPendente: 0, ultimaCarteiraApp: 0 };
+                pendenteUber = { totalBrutoAcumulado: 0, total: 0, dinheiro: 0, itens: {}, abatidos: {}, investPendente: 0, ultimaCarteiraApp: 0 };
             }
             salvarNoFirebase(); atualizarInterfaceDinamica();
         }
@@ -3397,7 +3591,12 @@
             if (confirm('Excluir lançamento?')) {
                 const removido = db[i];
                 if (removido && removido.tipoRegistro !== 'fixo') {
-                    acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - (parseFloat(removido.fatiaInvestDia || 0) || 0)).toFixed(2));
+                    if (removido.fatiaInvest99 !== undefined || removido.fatiaInvestUber !== undefined) {
+                        pendente99.investPendente = Number(Math.max(0, (parseFloat(pendente99.investPendente) || 0) - (parseFloat(removido.fatiaInvest99 || 0) || 0)).toFixed(2));
+                        pendenteUber.investPendente = Number(Math.max(0, (parseFloat(pendenteUber.investPendente) || 0) - (parseFloat(removido.fatiaInvestUber || 0) || 0)).toFixed(2));
+                    } else {
+                        acumuladoInvestimentoSemana = Number(Math.max(0, (parseFloat(acumuladoInvestimentoSemana) || 0) - (parseFloat(removido.fatiaInvestDia || 0) || 0)).toFixed(2));
+                    }
                 }
                 if (String(document.getElementById('edit_lancamento_id').value) === String(db[i]?.id)) cancelarEdicaoLancamento();
                 db.splice(i, 1);
@@ -3532,7 +3731,7 @@
             if (lancamentoDoDia) {
                 corpo.innerHTML = lancamentoDoDia.tipoRegistro === 'fixo'
                     ? `💼 Entrada Fixa: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>Seu Dia a Dia: R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}`
-                    : `💰 Bruto: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>🛣️ KM: <strong style="color:var(--accent);">${lancamentoDoDia.km} km</strong><br>📊 Eficiência: <strong>R$ ${lancamentoDoDia.eficiencia}/km</strong><br>💵 Lucro: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}</strong><br>💎 P/ Investir (${lancamentoDoDia.pctInvest ?? config.pctLucroInvestir ?? 35}%): <strong style="color:var(--accent);">R$ ${parseFloat(lancamentoDoDia.fatiaInvestDia || 0).toFixed(2)}</strong><br>🟢 Seu Dia a Dia: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.valorDiaADia ?? lancamentoDoDia.lucroDia ?? 0).toFixed(2)}</strong>`;
+                    : `💰 Bruto: <strong style="color:var(--green);">R$ ${lancamentoDoDia.bruto}</strong><br>🛣️ KM: <strong style="color:var(--accent);">${lancamentoDoDia.km} km</strong><br>📊 Eficiência: <strong>R$ ${lancamentoDoDia.eficiencia}/km</strong><br>💵 Lucro: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.lucroDia || 0).toFixed(2)}</strong>${(lancamentoDoDia.fatiaInvestDia > 0) ? `<br>💎 P/ Investir (${lancamentoDoDia.pctInvest ?? config.pctLucroInvestir ?? 35}%): <strong style="color:#d8b4fe;">R$ ${parseFloat(lancamentoDoDia.fatiaInvestDia || 0).toFixed(2)}</strong><br>🟢 Seu Dia a Dia: <strong style="color:var(--green);">R$ ${parseFloat(lancamentoDoDia.valorDiaADia ?? lancamentoDoDia.lucroDia ?? 0).toFixed(2)}</strong>` : ''}`;
             } else {
                 corpo.innerHTML = 'Sem lançamentos neste dia.';
             }
@@ -3599,35 +3798,34 @@
 
         function exportarBackup() {
             const dados = { modoRegimeAtivo, pendenteFixo, acumuladoInvestimentoSemana, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, contasCadastradas, historicoSaidas };
-            const a = document.createElement('a');
-            a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados));
-            a.download = "backup_controle_financeiro.json";
-            document.body.appendChild(a); a.click(); a.remove();
+            const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `backup_financeiro_${new Date().toISOString().slice(0,10)}.json`; a.click();
         }
-
         function importarBackupClick() { document.getElementById('fileInput').click(); }
-
         function importarBackup(event) {
-            const file = event.target.files[0];
-            if (!file) return;
+            const file = event.target.files[0]; if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const c = JSON.parse(e.target.result);
-                    if (c.modoRegimeAtivo) modoRegimeAtivo = c.modoRegimeAtivo;
-                    if (c.acumuladoInvestimentoSemana !== undefined) acumuladoInvestimentoSemana = Number((parseFloat(c.acumuladoInvestimentoSemana) || 0).toFixed(2));
-                    if (c.pendenteFixo) pendenteFixo = c.pendenteFixo;
-                    if (c.baseTanqueCheio) baseTanqueCheio = c.baseTanqueCheio;
-                    if (Array.isArray(c.abastecimentos)) abastecimentos = c.abastecimentos;
-                    if (c.config) config = { ...config, ...c.config };
-                    if (c.gastosMensais) gastosMensais = c.gastosMensais;
-                    if (Array.isArray(c.carteiraPatrimonio)) carteiraPatrimonio = c.carteiraPatrimonio;
-                    if (c.cotacoesCache) cotacoesCache = c.cotacoesCache;
-                    if (c.db) db = c.db;
-                    if (c.cofresGerais) cofresGerais = c.cofresGerais;
-                    if (c.contasCadastradas) contasCadastradas = c.contasCadastradas;
+                    const d = JSON.parse(e.target.result);
+                    if (d.modoRegimeAtivo) modoRegimeAtivo = d.modoRegimeAtivo;
+                    if (d.pendenteFixo) pendenteFixo = d.pendenteFixo;
+                    if (d.acumuladoInvestimentoSemana !== undefined) acumuladoInvestimentoSemana = d.acumuladoInvestimentoSemana;
+                    if (d.baseTanqueCheio) baseTanqueCheio = { ...baseTanqueCheio, ...d.baseTanqueCheio };
+                    if (Array.isArray(d.abastecimentos)) abastecimentos = d.abastecimentos;
+                    if (d.config) config = { ...config, ...d.config };
+                    if (d.gastosMensais) gastosMensais = d.gastosMensais;
+                    if (Array.isArray(d.carteiraPatrimonio)) carteiraPatrimonio = d.carteiraPatrimonio;
+                    if (d.cotacoesCache) { cotacoesCache = { ...cotacoesCache, ...d.cotacoesCache }; salvarCacheCotacoesLocal(); }
+                    if (d.db) db = d.db;
+                    if (d.cofresGerais) cofresGerais = d.cofresGerais;
+                    if (d.pendente99) pendente99 = d.pendente99;
+                    if (d.pendenteUber) pendenteUber = d.pendenteUber;
+                    if (d.contasCadastradas) contasCadastradas = d.contasCadastradas;
+                    if (d.historicoSaidas) historicoSaidas = d.historicoSaidas;
                     salvarNoFirebase(); alert('Backup restaurado!'); location.reload();
-                } catch (err) { alert('Erro ao restaurar backup.'); }
+                } catch(err) { alert('Arquivo inválido!'); }
             };
             reader.readAsText(file);
         }
