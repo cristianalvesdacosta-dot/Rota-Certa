@@ -835,7 +835,6 @@
                     </div>
                     <input type="hidden" id="edit_lancamento_id" value="">
 
-                    <!-- CAMPOS DE PLATAFORMA: APARECEM CONFORME AS CAIXINHAS ATIVAS MARCADAS -->
                     <div id="campo-grupo-p99" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div id="tut-wrap-99"><label>Bruto 99 (R$)</label><input type="number" id="bruto_99" step="0.01" placeholder="0,00" oninput="onInputRascunho()"></div>
                         <div><label>Carteira 99 Hoje (R$)</label><input type="number" id="carteira_99_hoje" step="0.01" placeholder="0,00" oninput="salvarRascunhoLancamento()"></div>
@@ -860,7 +859,7 @@
                         <div id="tut-wrap-km"><label>KM Rodado</label><input type="number" id="km_dia" step="0.1" placeholder="0 km" oninput="onInputRascunho()"></div>
                     </div>
 
-                    <!-- PRÉVIA NA HORA DO LUCRO -> CAIXINHA DE INVESTIMENTO vs. SEU DIA A DIA (EXCLUSIVO CONTA AUTORIZADA) -->
+                    <!-- PRÉVIA NA HORA DO LUCRO -> CAIXINHA DE INVESTIMENTO vs. SEU DIA A DIA (EXCLUSIVO CONTA COM INVESTIMENTO) -->
                     <div class="split-preview-box" id="bloco-previa-invest-lancamento" style="display:none;">
                         <div class="split-preview-head">
                             <span style="font-size:9px; font-weight:800; color:#d8b4fe; text-transform:uppercase;">💎 Separar p/ Investimento</span>
@@ -1218,7 +1217,6 @@
                     <option value="acumulativa">🏦 Acumulativa (Reserva)</option>
                 </select></div>
 
-                <!-- ESCOLHA SIMPLES DE ONDE ESSA CAIXINHA VAI APARECER -->
                 <div class="plat-picker-box" id="tut-wrap-gasto-plats">
                     <label style="margin-bottom:2px; color:#fff;">Onde esta caixinha vai aparecer?</label>
                     <span style="font-size:8.5px; color:var(--text-muted); display:block;">Marque o que você usa (ex.: só 99, Uber e iFood, só iFood...)</span>
@@ -1254,7 +1252,7 @@
             </div>
         </div>
 
-        <!-- ABA PATRIMÔNIO (LIBERADA APENAS PARA O DONO DA CONTA) -->
+        <!-- ABA PATRIMÔNIO (EXCLUSIVA DA CONTA COM INVESTIMENTO) -->
         <div id="patrimonio" class="container">
             <div class="card" id="bloco-meta-2027-inteligente">
                 <div class="chave-modo-box" style="margin-bottom: 10px;">
@@ -1457,6 +1455,24 @@
                 </div>
                 <div><label>Trip Geral (Km)</label><input type="number" id="cfg_trip_geral" step="0.1" placeholder="0"></div>
 
+                <!-- WHATSAPP DE BAIXA: EXCLUSIVO DA CONTA COM INVESTIMENTO -->
+                <div id="bloco-zap-baixa-exclusivo" style="display:none; background:#0c0c0f; padding:12px; border-radius:14px; border:1px solid rgba(168,85,247,0.35); margin-bottom:10px;">
+                    <div class="chave-modo-box" style="margin-bottom:8px; background:#111115;">
+                        <div class="chave-modo-texto">
+                            <span class="chave-modo-titulo">💬 Enviar Baixa no WhatsApp</span>
+                            <span class="chave-modo-desc">Ative ou desative quando quiser abrir o WhatsApp ao dar baixa</span>
+                        </div>
+                        <button type="button" class="chave-modo-btn is-off" id="btn-toggle-zap-baixa" onclick="alternarWhatsAppAoDarBaixaInvest()">
+                            <span id="txt-toggle-zap-baixa">DESLIGADO</span>
+                        </button>
+                    </div>
+                    <div id="bloco-cfg-zap-numero" style="display:none;">
+                        <label>Seu Número WhatsApp Destino (55 + DDD + Número)</label>
+                        <input type="tel" id="cfg_zap_numero" placeholder="Ex: 5591999999999" oninput="salvarConfigZapInvestLocal()" style="margin-bottom:4px;">
+                        <span style="font-size:9px; color:var(--text-muted); display:block;">Fica salvo só na sua conta e aparelho.</span>
+                    </div>
+                </div>
+
                 <button class="btn-add" id="btn-salvar-config" onclick="salvarConfig()">Salvar Configurações</button>
 
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 14px 0;">
@@ -1566,7 +1582,9 @@
             tipoVeiculo: "Moto", condutor: "", motoModelo: "", kmLitro: null, precoLitro: null, kmMes: null,
             modoAuto: true, custoManual: null, metaOleo: null, tripOleo: 0, tripGeral: 0, metaUber: 0, meta99: 0, periodoMeta: "mensal",
             pctLucroInvestir: 35,
-            investimentoAtivo: true
+            investimentoAtivo: true,
+            whatsappBaixaAtivo: false,
+            whatsappDestino: ""
         };
 
         let gastosMensais = [];
@@ -1586,6 +1604,106 @@
         let mesAtualNav = new Date().getMonth() + 1;
         const nomesMeses = ["", "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
         let contaParaExcluirId = null;
+
+        /* ================= CONTROLE EXCLUSIVO POR CONTA (COM INVESTIMENTO vs. OUTROS) ================= */
+        function isContaAutorizadaPatrimonio() {
+            const uidAtual = String(auth.currentUser?.uid || currentUid || '').trim();
+            const emailAtual = String(auth.currentUser?.email || '').trim().toLowerCase();
+            const matchUid = DONO_UIDS.map(x => String(x || '').trim()).filter(Boolean).includes(uidAtual);
+            const matchEmail = DONO_EMAILS.map(x => String(x || '').trim().toLowerCase()).filter(Boolean).includes(emailAtual);
+            return Boolean(matchUid || matchEmail);
+        }
+
+        function isPatrimonioVisivel() {
+            return isContaAutorizadaPatrimonio();
+        }
+
+        function aplicarEstadoVisibilidadePatrimonio() {
+            const visivel = isPatrimonioVisivel();
+            const btnTabPat = document.getElementById('tab-btn-patrimonio');
+            if (btnTabPat) btnTabPat.style.display = visivel ? 'flex' : 'none';
+            if (!visivel) {
+                const abaPat = document.getElementById('patrimonio');
+                if (abaPat && abaPat.classList.contains('active')) {
+                    trocarTab('diario');
+                }
+            }
+        }
+
+        /* ================= WHATSAPP AO DAR BAIXA (EXCLUSIVO DA CONTA COM INVESTIMENTO) ================= */
+        function getZapAtivoKey() { return `zap_baixa_invest_${currentUid || 'anon'}`; }
+        function getZapNumeroKey() { return `zap_numero_invest_${currentUid || 'anon'}`; }
+
+        function sincronizarConfigZapInvestUI() {
+            const temAcesso = isPatrimonioVisivel();
+            const blocoExclusivo = document.getElementById('bloco-zap-baixa-exclusivo');
+
+            if (!temAcesso) {
+                config.whatsappBaixaAtivo = false;
+                if (blocoExclusivo) blocoExclusivo.style.display = 'none';
+                return;
+            }
+
+            if (blocoExclusivo) blocoExclusivo.style.display = 'block';
+
+            const ativo = config.whatsappBaixaAtivo === true || localStorage.getItem(getZapAtivoKey()) === 'true';
+            config.whatsappBaixaAtivo = ativo;
+
+            const numeroSalvo = String(config.whatsappDestino || localStorage.getItem(getZapNumeroKey()) || '').replace(/\D/g, '');
+            config.whatsappDestino = numeroSalvo;
+
+            const btn = document.getElementById('btn-toggle-zap-baixa');
+            const txt = document.getElementById('txt-toggle-zap-baixa');
+            const blocoNum = document.getElementById('bloco-cfg-zap-numero');
+            const inputNum = document.getElementById('cfg_zap_numero');
+
+            if (btn) btn.classList.toggle('is-off', !ativo);
+            if (txt) txt.innerText = ativo ? '✅ LIGADO' : 'DESLIGADO';
+            if (blocoNum) blocoNum.style.display = ativo ? 'block' : 'none';
+            if (inputNum && document.activeElement !== inputNum) {
+                inputNum.value = numeroSalvo;
+            }
+        }
+
+        function alternarWhatsAppAoDarBaixaInvest() {
+            if (!isPatrimonioVisivel()) return;
+            const novoEstado = !(config.whatsappBaixaAtivo === true);
+            config.whatsappBaixaAtivo = novoEstado;
+            try {
+                localStorage.setItem(getZapAtivoKey(), novoEstado ? 'true' : 'false');
+            } catch (e) {}
+            sincronizarConfigZapInvestUI();
+            if (dbRef && currentUid) {
+                dbRef.child('config/whatsappBaixaAtivo').set(novoEstado);
+            }
+        }
+
+        function salvarConfigZapInvestLocal() {
+            if (!isPatrimonioVisivel()) return;
+            const inputNum = document.getElementById('cfg_zap_numero');
+            const limpo = String(inputNum?.value || '').replace(/\D/g, '');
+            config.whatsappDestino = limpo;
+            try {
+                localStorage.setItem(getZapNumeroKey(), limpo);
+            } catch (e) {}
+            if (dbRef && currentUid) {
+                dbRef.child('config/whatsappDestino').set(limpo);
+            }
+        }
+
+        function dispararWhatsAppSeAtivo(mensagemTexto) {
+            if (!isPatrimonioVisivel()) return;
+            const ativo = config.whatsappBaixaAtivo === true || localStorage.getItem(getZapAtivoKey()) === 'true';
+            const numero = String(config.whatsappDestino || localStorage.getItem(getZapNumeroKey()) || '').replace(/\D/g, '');
+            if (!ativo || !numero || !mensagemTexto) return;
+
+            const url = `https://wa.me/${numero}?text=${encodeURIComponent(mensagemTexto)}`;
+            window.open(url, '_blank');
+        }
+
+        function formatarMoedaPtBr(val) {
+            return `R$ ${(parseFloat(val) || 0).toFixed(2).replace('.', ',')}`;
+        }
 
         function sincronizarReferenciaLegadaPlat() {
             if (!pendentesPorPlat.p99) pendentesPorPlat.p99 = criarEstadoPlataformaVazio();
@@ -1882,32 +2000,6 @@
             if (btnTop) btnTop.classList.remove('ativo');
             if (backdrop) backdrop.style.display = 'none';
             if (painel) painel.style.display = 'none';
-        }
-
-        /* ================= CONTROLE EXCLUSIVO POR CONTA (DONO vs. OUTROS) ================= */
-        function isContaAutorizadaPatrimonio() {
-            const uidAtual = String(auth.currentUser?.uid || currentUid || '').trim();
-            const emailAtual = String(auth.currentUser?.email || '').trim().toLowerCase();
-            const matchUid = DONO_UIDS.map(x => String(x || '').trim()).filter(Boolean).includes(uidAtual);
-            const matchEmail = DONO_EMAILS.map(x => String(x || '').trim().toLowerCase()).filter(Boolean).includes(emailAtual);
-            if (!matchUid && !matchEmail) return false;
-            return true;
-        }
-
-        function isPatrimonioVisivel() {
-            return isContaAutorizadaPatrimonio();
-        }
-
-        function aplicarEstadoVisibilidadePatrimonio() {
-            const visivel = isPatrimonioVisivel();
-            const btnTabPat = document.getElementById('tab-btn-patrimonio');
-            if (btnTabPat) btnTabPat.style.display = visivel ? 'flex' : 'none';
-            if (!visivel) {
-                const abaPat = document.getElementById('patrimonio');
-                if (abaPat && abaPat.classList.contains('active')) {
-                    trocarTab('diario');
-                }
-            }
         }
 
         /* ================= CHAVE ATIVAR / DESATIVAR INVESTIMENTO (SÓ CONTA AUTORIZADA) ================= */
@@ -2476,6 +2568,7 @@
             }
 
             aplicarEstadoVisibilidadePatrimonio();
+            sincronizarConfigZapInvestUI();
             aplicarEstadoInvestimentoUI();
             atualizarPreviaDivisaoLucro();
             atualizarInterfaceDinamica();
@@ -2547,11 +2640,14 @@
         function baixarGeralFixo() {
             if (!pendenteFixo.itens) pendenteFixo.itens = {};
             if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
+            const enviados = [];
+
             gastosMensais.forEach(g => {
                 const val = parseFloat(document.getElementById(`edit-fixo-${g.id}`)?.value) || 0;
                 if (val > 0) {
                     cofresGerais[g.id] = Number(((cofresGerais[g.id] || 0) + val).toFixed(2));
                     pendenteFixo.abatidos[g.id] = Number(((pendenteFixo.abatidos[g.id] || 0) + val).toFixed(2));
+                    enviados.push(`- ${formatarMoedaPtBr(val)} na caixinha ${g.nome}`);
                 }
             });
             pendenteFixo.totalBrutoAcumulado = 0;
@@ -2559,7 +2655,10 @@
             salvarNoFirebase();
             atualizarInterfaceDinamica();
             renderGerenciador();
-            alert('Valores das caixinhas enviados para os cofres!');
+
+            if (enviados.length > 0) {
+                dispararWhatsAppSeAtivo(`Guardar estes valores nas caixinhas (Salário Fixo):\n${enviados.join('\n')}`);
+            }
         }
 
         function mudarClasseAtivoForm() {
@@ -2873,6 +2972,7 @@
                 document.getElementById('landing-screen').style.display = 'none';
                 document.getElementById('app-main').style.display = 'block';
                 aplicarEstadoVisibilidadePatrimonio();
+                sincronizarConfigZapInvestUI();
                 restaurarRascunhoLancamento();
                 dbRef = firebase.database().ref(`usuarios_elite/${user.uid}`);
                 dbRef.once('value').then((snapshot) => {
@@ -2918,7 +3018,9 @@
                 meta99: 0,
                 periodoMeta: "mensal",
                 pctLucroInvestir: 0,
-                investimentoAtivo: false
+                investimentoAtivo: false,
+                whatsappBaixaAtivo: false,
+                whatsappDestino: ""
             };
 
             auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(() => {
@@ -3068,6 +3170,8 @@
                     }
                 }
                 carregarConfigNaTela();
+                aplicarEstadoVisibilidadePatrimonio();
+                sincronizarConfigZapInvestUI();
                 sincronizarCamposBaseTanque();
                 renderPainelGastos();
                 renderTable();
@@ -3174,6 +3278,7 @@
 
             sincronizarPercentualSemTravar(config.pctLucroInvestir ?? 0, 'init');
             aplicarEstadoVisibilidadePatrimonio();
+            sincronizarConfigZapInvestUI();
             aplicarEstadoInvestimentoUI();
 
             const icone = config.tipoVeiculo === 'Carro' ? '🚗' : '🏍️';
@@ -3262,12 +3367,23 @@
             config.meta99 = parseFloat(document.getElementById('cfg_meta_99').value) || 0;
             config.periodoMeta = document.getElementById('cfg_periodo_meta').value;
 
+            if (isPatrimonioVisivel()) {
+                config.whatsappDestino = String(document.getElementById('cfg_zap_numero')?.value || config.whatsappDestino || '').replace(/\D/g, '');
+                try {
+                    localStorage.setItem(getZapAtivoKey(), config.whatsappBaixaAtivo ? 'true' : 'false');
+                    localStorage.setItem(getZapNumeroKey(), config.whatsappDestino);
+                } catch (e) {}
+            } else {
+                config.whatsappBaixaAtivo = false;
+            }
+
             baseTanqueCheio.mediaKmL = config.kmLitro;
 
             salvarNoFirebase();
             carregarConfigNaTela();
             sincronizarCamposBaseTanque();
             aplicarEstadoVisibilidadePatrimonio();
+            sincronizarConfigZapInvestUI();
             aplicarEstadoInvestimentoUI();
             atualizarInterfaceDinamica();
             alert('Configurações salvas!');
@@ -3296,7 +3412,10 @@
                 mudarClasseAtivoForm();
                 renderPatrimonio();
             }
-            if (tabId === 'config') atualizarPreviewConfig();
+            if (tabId === 'config') {
+                sincronizarConfigZapInvestUI();
+                atualizarPreviewConfig();
+            }
         }
 
         function gerarSvgPizza(fatias, tituloCentro, subCentro, vazioMsg) {
@@ -3987,378 +4106,371 @@
                                     <div class="caixinha-nome">${g.emoji} ${g.nome}</div>
                                     <div class="caixinha-sub">Cofre: R$ ${(cofresGerais[g.id] || 0).toFixed(2)}</div>
                                     <div class="caixinha-acoes">
-                                        <input type="number" class="input-pill-valor" id="edit-plat-${p.key}-${g.id}" step="0.01" value="${valItem.toFixed(2)}">
-                                        <button class="btn-check-pill" onclick="darCheckItemPlat('${p.key}', ${g.id})">✓</button>
+                                        <input type="number" step="0.01" class="input-pill-valor" id="edit-${p.key}-${g.id}" value="${valItem.toFixed(2)}">
+                                        <button class="btn-check-pill" onclick="darCheckItemPlat('${p.key}', ${g.id}, '${g.nome}')">✓</button>
                                     </div>
                                 </div>
                             `;
-                        }).join('') + (investAtivo ? `
+                        }).join('');
+
+                        const invPlat = investAtivo ? (parseFloat(pend.investPendente || 0) || 0) : 0;
+                        const cardInvestHtml = investAtivo ? `
                             <div class="caixinha-pill-card caixinha-pill-invest">
                                 <div class="caixinha-nome">💎 Investimento</div>
-                                <div class="caixinha-sub">Sem.: R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}</div>
+                                <div class="caixinha-sub">Semana: R$ ${(parseFloat(acumuladoInvestimentoSemana) || 0).toFixed(2)}</div>
                                 <div class="caixinha-acoes">
-                                    <input type="number" class="input-pill-valor" id="edit-plat-${p.key}-invest" step="0.01" value="${(parseFloat(pend.investPendente) || 0).toFixed(2)}">
-                                    <button class="btn-check-pill" onclick="darCheckInvestimentoPlat('${p.key}')" title="Separar investimento">✓</button>
+                                    <input type="number" step="0.01" class="input-pill-valor" id="edit-invest-${p.key}" value="${invPlat.toFixed(2)}" style="color:#d8b4fe !important;">
+                                    <button class="btn-check-pill" style="background:var(--purple-soft); color:#d8b4fe; border-color:rgba(168,85,247,0.45);" onclick="darCheckInvestPlat('${p.key}')">✓</button>
                                 </div>
                             </div>
-                        ` : '');
+                        ` : '';
+
+                        const somaPlat = listaCaixasPlat.reduce((acc, g) => acc + (parseFloat(pend.itens?.[g.id] || 0) || 0), 0) + invPlat;
 
                         return `
                             <div class="card bloco-plataforma ${p.blocoClass}" id="${p.blocoId}">
                                 <div class="section-head">
-                                    <span class="section-title" style="color: var(--green);">CAIXINHAS · ${p.label.toUpperCase()}</span>
+                                    <span class="section-title" style="color: var(--green);">⚡ CAIXINHAS · ${p.label.toUpperCase()}</span>
                                     <span class="pill-tag ${p.badgeClass}">${p.badge}</span>
                                 </div>
-                                <div class="summary-strip" style="grid-template-columns: 1fr 1fr;">
-                                    <div class="summary-cell">
-                                        <span>Bruto ${p.short}</span>
-                                        <strong style="color:var(--green);">R$ ${(parseFloat(pend.totalBrutoAcumulado) || 0).toFixed(2)}</strong>
-                                    </div>
-                                    <div class="summary-cell">
-                                        <span>Espécie / PIX</span>
-                                        <strong style="color:var(--accent);">R$ ${(parseFloat(pend.dinheiro) || 0).toFixed(2)}</strong>
-                                    </div>
+                                <div style="font-size:10.5px; margin-bottom:8px;">
+                                    Pendente ${p.label}: <strong id="pend-total-${p.key}" style="color:var(--green);">R$ ${somaPlat.toFixed(2)}</strong>
                                 </div>
-                                <div class="caixinha-grid">${cardsHtml}</div>
-                                <button class="btn-baixar-geral ${p.btnClass}" onclick="baixarGeralPlat('${p.key}')">✅ Baixar Tudo de ${p.label}</button>
+                                <div class="caixinha-grid" id="linhas-dinamicas-${p.key}">
+                                    ${cardsHtml}
+                                    ${cardInvestHtml}
+                                </div>
+                                <button class="btn-baixar-geral ${p.btnClass}" onclick="baixarGeralPlat('${p.key}')">✅ Baixar Tudo ${p.label}</button>
                             </div>
                         `;
                     }).join('');
                 }
             }
 
-            const linFix = document.getElementById('linhas-dinamicas-fixo');
-            let somaPendFix = 0;
-            if (linFix) {
-                linFix.innerHTML = ativos.map(g => {
-                    const valItem = pendenteFixo.itens?.[g.id] || 0;
-                    somaPendFix += parseFloat(valItem) || 0;
-                    return `<div class="caixinha-pill-card" style="border-left: 3px solid ${g.cor};">
-                        <div class="caixinha-nome">${g.emoji} ${g.nome}</div>
-                        <div class="caixinha-sub">Cofre: R$ ${(cofresGerais[g.id] || 0).toFixed(2)}</div>
-                        <div class="caixinha-acoes">
-                            <input type="number" class="input-pill-valor" id="edit-fixo-${g.id}" step="0.01" value="${valItem.toFixed(2)}">
-                            <button class="btn-check-pill" onclick="darCheckItem('fixo', ${g.id})">✓</button>
+            let somaPendenteFixo = 0;
+            const linFixo = document.getElementById('linhas-dinamicas-fixo');
+            if (linFixo) {
+                linFixo.innerHTML = ativos.map(g => {
+                    const valItem = parseFloat(pendenteFixo.itens?.[g.id] || 0) || 0;
+                    somaPendenteFixo += valItem;
+                    return `
+                        <div class="caixinha-pill-card" style="border-left: 3px solid ${g.cor};">
+                            <div class="caixinha-nome">${g.emoji} ${g.nome}</div>
+                            <div class="caixinha-sub">Cofre: R$ ${(cofresGerais[g.id] || 0).toFixed(2)}</div>
+                            <div class="caixinha-acoes">
+                                <input type="number" step="0.01" class="input-pill-valor" id="edit-fixo-${g.id}" value="${valItem.toFixed(2)}">
+                                <button class="btn-check-pill" onclick="darCheckItemFixo(${g.id}, '${g.nome}')">✓</button>
+                            </div>
                         </div>
-                    </div>`;
+                    `;
                 }).join('');
             }
-
-            if (document.getElementById('fixo-pendente-soma')) document.getElementById('fixo-pendente-soma').innerText = `R$ ${somaPendFix.toFixed(2)}`;
-            if (document.getElementById('fixo-guardado-pessoal')) document.getElementById('fixo-guardado-pessoal').innerText = `R$ ${(pendenteFixo.partePessoal || 0).toFixed(2)}`;
-            if (document.getElementById('fixo-guardado-sobra')) document.getElementById('fixo-guardado-sobra').innerText = `R$ ${(pendenteFixo.sobraLivre || 0).toFixed(2)}`;
-
-            const gridCofres = document.getElementById('grid-cofres-geral');
-            if (gridCofres) {
-                if (!ativos.length) {
-                    gridCofres.innerHTML = `<div style="font-size:10.5px; color:var(--text-muted);">Sem cofres ativos ainda. Cadastre caixinhas na aba Caixas.</div>`;
-                } else {
-                    gridCofres.innerHTML = ativos.map(g => {
-                        const saldoAtual = cofresGerais[g.id] || 0;
-                        const metaMensal = g.valor || 1;
-                        const pct = Math.min(100, (saldoAtual / metaMensal) * 100);
-                        return `<div class="cofre-card-compacto" style="border-left: 4px solid ${g.cor};">
-                            <div class="cofre-topo">
-                                <span style="font-weight: 800; font-size: 11px;">${g.emoji} ${g.nome}</span>
-                                <strong style="color: ${g.cor}; font-size: 11.5px;">R$ ${saldoAtual.toFixed(2)} <span style="font-size:9px; color:var(--text-muted);">/ R$ ${metaMensal.toFixed(2)}</span></strong>
-                            </div>
-                            <div style="width: 100%; background: #18181f; height: 5px; border-radius: 999px; overflow: hidden;">
-                                <div style="width: ${pct}%; height: 100%; background: ${g.cor};"></div>
-                            </div>
-                            <div class="cofre-acoes-rapidas">
-                                <button class="btn-cofre-pill" onclick="prepararRetiradaRapida(${g.id})">💸 Retirar</button>
-                                <button class="btn-cofre-pill" onclick="ajustarSaldoCofreManual(${g.id})">✏️ Saldo</button>
-                                <button class="btn-cofre-pill" style="color:var(--accent); border-color:rgba(245,158,11,0.4);" onclick="zerarSaldoCofreDireto(${g.id})">🧹 Zerar</button>
-                            </div>
-                        </div>`;
-                    }).join('');
-                }
-            }
-
-            const selSaida = document.getElementById('saida_cofre');
-            const selConta = document.getElementById('conta_cofre');
-            const optionsHtml = ativos.length
-                ? ativos.map(g => `<option value="${g.id}">${g.emoji} ${g.nome} (R$ ${(cofresGerais[g.id] || 0).toFixed(2)})</option>`).join('')
-                : `<option value="">Cadastre uma caixinha primeiro</option>`;
-            if (selSaida) selSaida.innerHTML = optionsHtml;
-            if (selConta) selConta.innerHTML = optionsHtml;
+            const elFixoPend = document.getElementById('fixo-pendente-soma');
+            const elFixoPes = document.getElementById('fixo-guardado-pessoal');
+            const elFixoSob = document.getElementById('fixo-guardado-sobra');
+            if (elFixoPend) elFixoPend.innerText = `R$ ${somaPendenteFixo.toFixed(2)}`;
+            if (elFixoPes) elFixoPes.innerText = `R$ ${(pendenteFixo.partePessoal || 0).toFixed(2)}`;
+            if (elFixoSob) elFixoSob.innerText = `R$ ${(pendenteFixo.sobraLivre || 0).toFixed(2)}`;
         }
 
-        function darCheckItemPlat(platKey, gastoId) {
+        function darCheckItemPlat(platKey, idGasto, nomeGasto) {
             const pend = obterPendenciaPlat(platKey);
-            const val = parseFloat(document.getElementById(`edit-plat-${platKey}-${gastoId}`)?.value) || 0;
-            if (val <= 0) return;
-            cofresGerais[gastoId] = Number(((cofresGerais[gastoId] || 0) + val).toFixed(2));
-            if (!pend.itens) pend.itens = {};
-            if (!pend.abatidos) pend.abatidos = {};
-            pend.itens[gastoId] = 0;
-            pend.abatidos[gastoId] = Number(((pend.abatidos[gastoId] || 0) + val).toFixed(2));
-            salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
+            const op = PLATAFORMAS_OPCOES.find(p => p.key === platKey);
+            const input = document.getElementById(`edit-${platKey}-${idGasto}`);
+            const val = parseFloat(input?.value) || 0;
+            if (val <= 0) { alert('Valor inválido'); return; }
+            cofresGerais[idGasto] = Number(((cofresGerais[idGasto] || 0) + val).toFixed(2));
+            pend.abatidos[idGasto] = Number(((pend.abatidos[idGasto] || 0) + val).toFixed(2));
+            pend.itens[idGasto] = Number(Math.max(0, (parseFloat(pend.itens?.[idGasto] || 0) - val)).toFixed(2));
+            salvarNoFirebase();
+            atualizarInterfaceDinamica();
+            renderGerenciador();
+            dispararWhatsAppSeAtivo(`Guardar ${formatarMoedaPtBr(val)} na caixinha ${nomeGasto} (${op?.label || platKey}).`);
         }
 
-        function darCheckInvestimentoPlat(platKey) {
+        function darCheckInvestPlat(platKey) {
             if (!isInvestimentoAtivo()) return;
             const pend = obterPendenciaPlat(platKey);
-            const val = parseFloat(document.getElementById(`edit-plat-${platKey}-invest`)?.value) || 0;
-            if (val <= 0) return;
+            const op = PLATAFORMAS_OPCOES.find(p => p.key === platKey);
+            const input = document.getElementById(`edit-invest-${platKey}`);
+            const val = parseFloat(input?.value) || 0;
+            if (val <= 0) { alert('Valor inválido'); return; }
             acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + val).toFixed(2));
-            pend.investPendente = 0;
-            salvarNoFirebase(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica(); renderPatrimonio();
+            pend.investPendente = Number(Math.max(0, (parseFloat(pend.investPendente) || 0) - val).toFixed(2));
+            salvarNoFirebase();
+            atualizarPreviaDivisaoLucro();
+            atualizarInterfaceDinamica();
+            renderPatrimonio();
+            dispararWhatsAppSeAtivo(`Separar ${formatarMoedaPtBr(val)} para Investimento (${op?.label || platKey}).`);
         }
 
         function baixarGeralPlat(platKey) {
             const pend = obterPendenciaPlat(platKey);
-            const ativos = gastosMensais.filter(g => g.ativo && normalizarPlataformasCaixinha(g).includes(platKey));
-            if (!pend.itens) pend.itens = {};
-            if (!pend.abatidos) pend.abatidos = {};
-            ativos.forEach(g => {
-                const val = parseFloat(document.getElementById(`edit-plat-${platKey}-${g.id}`)?.value) || 0;
+            const op = PLATAFORMAS_OPCOES.find(p => p.key === platKey);
+            const ativosPlat = gastosMensais.filter(g => g.ativo && normalizarPlataformasCaixinha(g).includes(platKey));
+            const linhasZap = [];
+
+            ativosPlat.forEach(g => {
+                const val = parseFloat(document.getElementById(`edit-${platKey}-${g.id}`)?.value) || 0;
                 if (val > 0) {
                     cofresGerais[g.id] = Number(((cofresGerais[g.id] || 0) + val).toFixed(2));
                     pend.abatidos[g.id] = Number(((pend.abatidos[g.id] || 0) + val).toFixed(2));
+                    linhasZap.push(`- ${formatarMoedaPtBr(val)} na caixinha ${g.nome}`);
                 }
-                pend.itens[g.id] = 0;
             });
+
             if (isInvestimentoAtivo()) {
-                const valInv = parseFloat(document.getElementById(`edit-plat-${platKey}-invest`)?.value) || 0;
+                const valInv = parseFloat(document.getElementById(`edit-invest-${platKey}`)?.value) || 0;
                 if (valInv > 0) {
                     acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + valInv).toFixed(2));
+                    linhasZap.push(`- ${formatarMoedaPtBr(valInv)} na caixinha Investimento`);
                 }
                 pend.investPendente = 0;
             }
-            pend.totalBrutoAcumulado = 0;
+
             pend.total = 0;
             pend.dinheiro = 0;
-            salvarNoFirebase(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica(); renderGerenciador(); renderPatrimonio();
-        }
+            pend.itens = {};
+            salvarNoFirebase();
+            atualizarPreviaDivisaoLucro();
+            atualizarInterfaceDinamica();
+            renderGerenciador();
+            if (isInvestimentoAtivo()) renderPatrimonio();
 
-        function darCheckItem(origem, gastoId) {
-            if (origem === 'fixo') {
-                const val = parseFloat(document.getElementById(`edit-fixo-${gastoId}`)?.value) || 0;
-                if (val <= 0) return;
-                cofresGerais[gastoId] = Number(((cofresGerais[gastoId] || 0) + val).toFixed(2));
-                if (!pendenteFixo.itens) pendenteFixo.itens = {};
-                if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
-                pendenteFixo.itens[gastoId] = 0;
-                pendenteFixo.abatidos[gastoId] = Number(((pendenteFixo.abatidos[gastoId] || 0) + val).toFixed(2));
-                salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
+            if (linhasZap.length > 0) {
+                dispararWhatsAppSeAtivo(`Guardar estes valores (${op?.label || platKey}):\n${linhasZap.join('\n')}`);
             }
         }
 
-        function zerarCaixasPendentesManualmente() {
-            if (confirm('Zerar pendências não baixadas do modo atual?')) {
-                if (modoRegimeAtivo === 'fixo') {
-                    pendenteFixo = { totalBrutoAcumulado: 0, partePessoal: 0, sobraLivre: 0, itens: {}, abatidos: {} };
-                } else {
-                    PLATAFORMAS_OPCOES.forEach(p => {
-                        pendentesPorPlat[p.key] = criarEstadoPlataformaVazio();
-                    });
-                    sincronizarReferenciaLegadaPlat();
-                }
-                salvarNoFirebase(); atualizarInterfaceDinamica();
-            }
-        }
-
-        function prepararRetiradaRapida(cofreId) {
-            trocarTab('gerenciar');
-            const sel = document.getElementById('saida_cofre');
-            if (sel) sel.value = cofreId;
-            document.getElementById('saida_desc')?.focus();
-        }
-
-        function ajustarSaldoCofreManual(cofreId) {
-            const g = gastosMensais.find(x => x.id == cofreId);
-            const atual = parseFloat(cofresGerais[cofreId] || 0) || 0;
-            const novoStr = prompt(`Novo saldo para ${g ? g.nome : 'cofre'} (atual: R$ ${atual.toFixed(2)}):`, atual.toFixed(2));
-            if (novoStr === null) return;
-            const novoVal = parseFloat(novoStr.replace(',', '.'));
-            if (isNaN(novoVal) || novoVal < 0) { alert('Valor inválido!'); return; }
-            cofresGerais[cofreId] = Number(novoVal.toFixed(2));
-            salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
-        }
-
-        function zerarSaldoCofreDireto(cofreId) {
-            const g = gastosMensais.find(x => x.id == cofreId);
-            const nomeCofre = g ? `${g.emoji} ${g.nome}` : 'caixinha';
-            const saldoAtual = parseFloat(cofresGerais[cofreId] || 0) || 0;
-            if (saldoAtual <= 0) {
-                alert(`${nomeCofre} já está zerada (R$ 0,00).`);
-                return;
-            }
-            if (!confirm(`Zerar o saldo de ${nomeCofre} (R$ ${saldoAtual.toFixed(2)}) sem registrar no histórico?`)) return;
-
-            cofresGerais[cofreId] = 0;
+        function darCheckItemFixo(idGasto, nomeGasto) {
+            if (!pendenteFixo.itens) pendenteFixo.itens = {};
+            if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
+            const input = document.getElementById(`edit-fixo-${idGasto}`);
+            const val = parseFloat(input?.value) || 0;
+            if (val <= 0) { alert('Valor inválido'); return; }
+            cofresGerais[idGasto] = Number(((cofresGerais[idGasto] || 0) + val).toFixed(2));
+            pendenteFixo.abatidos[idGasto] = Number(((pendenteFixo.abatidos[idGasto] || 0) + val).toFixed(2));
+            pendenteFixo.itens[idGasto] = Number(Math.max(0, (parseFloat(pendenteFixo.itens[idGasto] || 0) - val)).toFixed(2));
             salvarNoFirebase();
             atualizarInterfaceDinamica();
             renderGerenciador();
+            dispararWhatsAppSeAtivo(`Guardar ${formatarMoedaPtBr(val)} na caixinha ${nomeGasto} (Salário Fixo).`);
+        }
+
+        function zerarCaixasPendentesManualmente() {
+            if (!confirm('Limpar valores pendentes de envio?')) return;
+            if (modoRegimeAtivo === 'fixo') {
+                pendenteFixo.totalBrutoAcumulado = 0;
+                pendenteFixo.itens = {};
+            } else {
+                PLATAFORMAS_OPCOES.forEach(p => {
+                    pendentesPorPlat[p.key] = criarEstadoPlataformaVazio();
+                });
+                sincronizarReferenciaLegadaPlat();
+            }
+            salvarNoFirebase();
+            atualizarInterfaceDinamica();
         }
 
         function calcularBrutoTotal() {
-            const b99 = parseFloat(document.getElementById('bruto_99')?.value) || 0;
-            const bUber = parseFloat(document.getElementById('bruto_uber')?.value) || 0;
-            const bEntApps = parseFloat(document.getElementById('bruto_entregas_apps')?.value) || 0;
-            const bDiaria = parseFloat(document.getElementById('bruto_diaria_entrega')?.value) || 0;
-            const total = b99 + bUber + bEntApps + bDiaria;
+            const ativas = obterPlataformasAtivasNasCaixinhas();
+            const b99 = ativas.has('p99') ? (parseFloat(document.getElementById('bruto_99')?.value) || 0) : 0;
+            const bUber = ativas.has('uber') ? (parseFloat(document.getElementById('bruto_uber')?.value) || 0) : 0;
+            const bEntApps = ativas.has('ifood') ? (parseFloat(document.getElementById('bruto_entregas_apps')?.value) || 0) : 0;
+            const bDiaria = ativas.has('diaria') ? (parseFloat(document.getElementById('bruto_diaria_entrega')?.value) || 0) : 0;
             const km = parseFloat(document.getElementById('km_dia')?.value) || 0;
+            const brutoTotal = b99 + bUber + bEntApps + bDiaria;
+            document.getElementById('bruto').value = brutoTotal > 0 ? brutoTotal.toFixed(2) : '';
 
-            document.getElementById('bruto').value = total > 0 ? total.toFixed(2) : '';
-            if (total > 0 && km > 0) {
-                const eff = total / km;
-                const obsEl = document.getElementById('obs');
-                if (eff < 1.5) { obsEl.value = "⚠️ FRACO (< R$ 1,50/km)"; obsEl.style.color = "#ef4444"; }
-                else if (eff < 2.2) { obsEl.value = "⚖️ MÉDIO (R$ 1,50 - R$ 2,20/km)"; obsEl.style.color = "#f59e0b"; }
-                else { obsEl.value = "🔥 FORTE (> R$ 2,20/km)"; obsEl.style.color = "#22c55e"; }
+            const obsInput = document.getElementById('obs');
+            if (brutoTotal > 0 && km > 0) {
+                const eff = brutoTotal / km;
+                obsInput.value = eff < 1.2 ? `RUIM (R$ ${eff.toFixed(2)}/km)` : eff <= 1.8 ? `MÉDIO (R$ ${eff.toFixed(2)}/km)` : `EXCELENTE (R$ ${eff.toFixed(2)}/km)`;
             } else {
-                const obsEl = document.getElementById('obs');
-                obsEl.value = "Aguardando dados...";
-                obsEl.style.color = "#f59e0b";
+                obsInput.value = '';
             }
-        }
-
-        function obterCustoPorKmVigente() {
-            const auto = config.modoAuto !== false;
-            return auto ? calcularCustoKmAutomatico() : (parseFloat(config.custoManual) || 0);
         }
 
         function calcularMetricasLancamento(b99, bUber, bEntApps, bDiaria, km) {
-            const brutoTotal = b99 + bUber + bEntApps + bDiaria;
-            const custoKm = obterCustoPorKmVigente();
-            const custoTotalDia = km * custoKm;
-            const lucroTotalDia = brutoTotal - custoTotalDia;
-            const effTotal = brutoTotal / km;
-            const eff99 = b99 > 0 ? (b99 / km) : 0;
-            const effUber = bUber > 0 ? (bUber / km) : 0;
-            const effEntApps = bEntApps > 0 ? (bEntApps / km) : 0;
-            const effDiaria = bDiaria > 0 ? (bDiaria / km) : 0;
-            let obs = "MÉDIO";
-            if (effTotal < 1.5) obs = "FRACO";
-            else if (effTotal >= 2.2) obs = "EXCELENTE";
+            const bruto = b99 + bUber + bEntApps + bDiaria;
+            const eff = bruto / km;
+            const obs = eff < 1.2 ? 'RUIM' : eff <= 1.8 ? 'MÉDIO' : 'EXCELENTE';
+            const custoKm = config.modoAuto ? calcularCustoKmAutomatico() : (parseFloat(config.custoManual) || 0);
+            const kmMes = parseFloat(config.kmMes) || 2860;
+            const ativos = gastosMensais.filter(g => g.ativo);
+            const totalGastosMes = ativos.reduce((acc, g) => acc + (parseFloat(g.valor) || 0), 0);
+            const custoTotalKmDia = km * custoKm;
+            const lucroTotalDia = bruto - custoTotalKmDia;
 
-            const pctInv = lerPercentualInvestimentoAtual();
-            const lucroPositivo = Math.max(0, lucroTotalDia);
-            const fatiaInvestDia = Number(((lucroPositivo * pctInv) / 100).toFixed(2));
-            const valorDiaADia = Number((lucroTotalDia - fatiaInvestDia).toFixed(2));
-
-            return { brutoTotal, custoKm, custoTotalDia, lucroTotalDia, effTotal, eff99, effUber, effEntApps, effDiaria, obs, pctInv, fatiaInvestDia, valorDiaADia };
-        }
-
-        function aplicarFatiaPlataforma(platKey, valorBrutoPlat, km, custoKm, pctInv) {
-            if (valorBrutoPlat <= 0) return { investPlat: 0 };
-            const pend = obterPendenciaPlat(platKey);
-            if (!pend.itens) pend.itens = {};
-
-            const ativos = gastosMensais.filter(g => g.ativo && normalizarPlataformasCaixinha(g).includes(platKey));
-            const totalPesos = ativos.reduce((acc, g) => acc + (parseFloat(g.valor) > 0 ? parseFloat(g.valor) : 1), 0);
-            const custoPlat = km > 0 ? Number((valorBrutoPlat * 0.25).toFixed(2)) : 0;
-            const custoBase = custoKm > 0 && km > 0 ? Number((valorBrutoPlat * 0.2).toFixed(2)) : custoPlat;
-
-            let dist = 0;
-            ativos.forEach((g, idx) => {
-                const peso = parseFloat(g.valor) > 0 ? parseFloat(g.valor) : 1;
-                const valItem = idx === ativos.length - 1
-                    ? Number(Math.max(0, custoBase - dist).toFixed(2))
-                    : Number(((custoBase * peso) / Math.max(1, totalPesos)).toFixed(2));
-                pend.itens[g.id] = Number(((pend.itens[g.id] || 0) + valItem).toFixed(2));
-                dist = Number((dist + valItem).toFixed(2));
+            const fatiasPorPlat = {};
+            const pesosPorPlat = {};
+            PLATAFORMAS_OPCOES.forEach(p => {
+                fatiasPorPlat[p.key] = {};
+                const lista = ativos.filter(g => normalizarPlataformasCaixinha(g).includes(p.key));
+                pesosPorPlat[p.key] = lista.reduce((acc, g) => acc + (parseFloat(g.valor) || 0), 0);
             });
 
-            let investPlat = 0;
-            if (isInvestimentoAtivo() && ativos.length > 0 && pctInv > 0) {
-                const lucroEstPlat = Math.max(0, valorBrutoPlat - custoBase);
-                investPlat = Number(((lucroEstPlat * pctInv) / 100).toFixed(2));
-                pend.investPendente = Number(((parseFloat(pend.investPendente) || 0) + investPlat).toFixed(2));
-            }
+            const aplicarValorPlataforma = (pk, valorBrutoPlat) => {
+                if (valorBrutoPlat <= 0) return;
+                const lista = ativos.filter(g => normalizarPlataformasCaixinha(g).includes(pk));
+                const somaPesos = pesosPorPlat[pk];
+                lista.forEach(g => {
+                    const peso = parseFloat(g.valor) || 0;
+                    const custoKmGasto = kmMes > 0 ? (peso / kmMes) * km : 0;
+                    const custoTempoGasto = (bruto > 0 && totalGastosMes > 0) ? (valorBrutoPlat / bruto) * peso * 0.25 : 0;
+                    let parcela = config.modoAuto ? (custoKmGasto * 0.75 + custoTempoGasto) : (somaPesos > 0 ? (valorBrutoPlat * (peso / somaPesos)) * 0.18 : 0);
+                    if (isNaN(parcela) || parcela < 0) parcela = 0;
+                    fatiasPorPlat[pk][g.id] = Number(((fatiasPorPlat[pk][g.id] || 0) + parcela).toFixed(2));
+                });
+            };
 
-            pend.totalBrutoAcumulado = Number(((parseFloat(pend.totalBrutoAcumulado) || 0) + valorBrutoPlat).toFixed(2));
-            pend.total = Number(((parseFloat(pend.total) || 0) + custoBase).toFixed(2));
-            return { investPlat };
+            aplicarValorPlataforma('p99', b99);
+            aplicarValorPlataforma('uber', bUber);
+            aplicarValorPlataforma('ifood', bEntApps);
+            aplicarValorPlataforma('diaria', bDiaria);
+
+            const somaFatiasGeral = PLATAFORMAS_OPCOES.reduce((acc, p) => {
+                return acc + Object.values(fatiasPorPlat[p.key]).reduce((a, b) => a + b, 0);
+            }, 0);
+
+            return { bruto, eff, obs, lucroTotalDia, fatiasPorPlat, somaFatiasGeral };
         }
 
         function registrar() {
-            const editId = document.getElementById('edit_lancamento_id').value;
-            const b99 = parseFloat(document.getElementById('bruto_99').value) || 0;
-            const c99 = parseFloat(document.getElementById('carteira_99_hoje').value) || 0;
-            const bUber = parseFloat(document.getElementById('bruto_uber').value) || 0;
-            const cUber = parseFloat(document.getElementById('carteira_uber_hoje').value) || 0;
-            const bEntApps = parseFloat(document.getElementById('bruto_entregas_apps').value) || 0;
-            const bDiaria = parseFloat(document.getElementById('bruto_diaria_entrega').value) || 0;
+            const ativas = obterPlataformasAtivasNasCaixinhas();
+            const b99 = ativas.has('p99') ? (parseFloat(document.getElementById('bruto_99').value) || 0) : 0;
+            const c99Hoje = ativas.has('p99') ? (parseFloat(document.getElementById('carteira_99_hoje').value) || 0) : 0;
+            const bUber = ativas.has('uber') ? (parseFloat(document.getElementById('bruto_uber').value) || 0) : 0;
+            const cUberHoje = ativas.has('uber') ? (parseFloat(document.getElementById('carteira_uber_hoje').value) || 0) : 0;
+            const bEntApps = ativas.has('ifood') ? (parseFloat(document.getElementById('bruto_entregas_apps').value) || 0) : 0;
+            const bDiaria = ativas.has('diaria') ? (parseFloat(document.getElementById('bruto_diaria_entrega').value) || 0) : 0;
             const km = parseFloat(document.getElementById('km_dia').value) || 0;
+            const editId = document.getElementById('edit_lancamento_id').value;
 
-            const brutoTotal = b99 + bUber + bEntApps + bDiaria;
-            if (brutoTotal <= 0 || km <= 0) { alert('Preencha o ganho e o KM rodado!'); return; }
+            if ((b99 + bUber + bEntApps + bDiaria) <= 0 || km <= 0) {
+                alert('Preencha valor e KM rodado!');
+                return;
+            }
 
-            const m = calcularMetricasLancamento(b99, bUber, bEntApps, bDiaria, km);
+            const calc = calcularMetricasLancamento(b99, bUber, bEntApps, bDiaria, km);
+            const pctInv = lerPercentualInvestimentoAtual();
+            const lucroPositivo = Math.max(0, calc.lucroTotalDia);
+            const totalInvestDia = isInvestimentoAtivo() ? Number(((lucroPositivo * pctInv) / 100).toFixed(2)) : 0;
+            const valorDiaADia = Number(Math.max(0, calc.lucroTotalDia - totalInvestDia).toFixed(2));
+
+            sincronizarReferenciaLegadaPlat();
+            const ativos = gastosMensais.filter(g => g.ativo);
+
+            const fatiaInvestPorPlat = {};
+            const valoresBrutosMap = { p99: b99, uber: bUber, ifood: bEntApps, diaria: bDiaria };
+            const totalBrutoValido = PLATAFORMAS_OPCOES.reduce((acc, p) => acc + (ativos.some(g => normalizarPlataformasCaixinha(g).includes(p.key)) ? valoresBrutosMap[p.key] : 0), 0);
+
+            PLATAFORMAS_OPCOES.forEach(p => {
+                const pend = obterPendenciaPlat(p.key);
+                const listaCaixasPlat = ativos.filter(g => normalizarPlataformasCaixinha(g).includes(p.key));
+                const vBruto = listaCaixasPlat.length > 0 ? valoresBrutosMap[p.key] : 0;
+
+                if (vBruto > 0) {
+                    pend.totalBrutoAcumulado = Number(((pend.totalBrutoAcumulado || 0) + vBruto).toFixed(2));
+                    let somaParcPlat = 0;
+                    listaCaixasPlat.forEach(g => {
+                        const parc = fatiasPorPlatSeguro(calc.fatiasPorPlat, p.key, g.id);
+                        pend.itens[g.id] = Number(((pend.itens[g.id] || 0) + parc).toFixed(2));
+                        somaParcPlat += parc;
+                    });
+                    pend.total = Number(((pend.total || 0) + somaParcPlat).toFixed(2));
+
+                    const invParcPlat = (isInvestimentoAtivo() && totalInvestDia > 0 && totalBrutoValido > 0)
+                        ? Number(((totalInvestDia * vBruto) / totalBrutoValido).toFixed(2))
+                        : 0;
+                    fatiaInvestPorPlat[p.key] = invParcPlat;
+                    if (invParcPlat > 0) {
+                        pend.investPendente = Number(((pend.investPendente || 0) + invParcPlat).toFixed(2));
+                    }
+                } else {
+                    fatiaInvestPorPlat[p.key] = 0;
+                }
+            });
+
+            if (c99Hoje > 0) pendente99.ultimaCarteiraApp = c99Hoje;
+            if (cUberHoje > 0) pendenteUber.ultimaCarteiraApp = cUberHoje;
 
             if (editId) {
-                const item = db.find(x => x.id == editId);
-                if (item) {
-                    const diffKm = km - (parseFloat(item.km) || 0);
-                    config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) + diffKm);
-                    config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) + diffKm);
-                    Object.assign(item, {
-                        bruto: brutoTotal.toFixed(2), km, eficiencia: m.effTotal.toFixed(2), obs: m.obs,
-                        lucroDia: m.lucroTotalDia,
-                        pctInvestDia: m.pctInv,
-                        fatiaInvestDia: m.fatiaInvestDia,
-                        valorDiaADia: m.valorDiaADia,
-                        b99, c99, bUber, cUber, bEntApps, bDiaria
-                    });
+                const idx = db.findIndex(x => x.id == editId);
+                if (idx !== -1) {
+                    const ant = db[idx];
+                    config.tripOleo = Math.max(0, (config.tripOleo || 0) - (ant.km || 0) + km);
+                    config.tripGeral = Math.max(0, (config.tripGeral || 0) - (ant.km || 0) + km);
+                    db[idx] = {
+                        ...ant,
+                        tipoRegistro: 'moto',
+                        bruto: calc.bruto.toFixed(2),
+                        km,
+                        eficiencia: calc.eff.toFixed(2),
+                        obs: calc.obs,
+                        lucroDia: calc.lucroTotalDia,
+                        pctInvestDia: pctInv,
+                        fatiaInvestDia: totalInvestDia,
+                        fatiaInvestPorPlat,
+                        valorDiaADia,
+                        b99,
+                        bUber,
+                        bEntregasApps: bEntApps,
+                        bDiariaEntrega: bDiaria
+                    };
                 }
                 cancelarEdicaoLancamento();
             } else {
-                const fatiaInvestPorPlat = {};
-                if (b99 > 0) fatiaInvestPorPlat.p99 = aplicarFatiaPlataforma('p99', b99, km, m.custoKm, m.pctInv).investPlat;
-                if (bUber > 0) fatiaInvestPorPlat.uber = aplicarFatiaPlataforma('uber', bUber, km, m.custoKm, m.pctInv).investPlat;
-                if (bEntApps > 0) fatiaInvestPorPlat.ifood = aplicarFatiaPlataforma('ifood', bEntApps, km, m.custoKm, m.pctInv).investPlat;
-                if (bDiaria > 0) fatiaInvestPorPlat.diaria = aplicarFatiaPlataforma('diaria', bDiaria, km, m.custoKm, m.pctInv).investPlat;
-
-                if (c99 > 0) obterPendenciaPlat('p99').dinheiro = c99;
-                if (cUber > 0) obterPendenciaPlat('uber').dinheiro = cUber;
-
-                config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
-                config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
-
                 const agoraData = new Date();
                 const mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
                 db.unshift({
-                    id: Date.now(), tipoRegistro: 'moto', data: agoraData.toLocaleDateString('pt-BR'),
-                    diaNum: agoraData.getDate(), mesAno: mesRefStr, bruto: brutoTotal.toFixed(2), km,
-                    eficiencia: m.effTotal.toFixed(2), obs: m.obs,
-                    lucroDia: m.lucroTotalDia,
-                    pctInvestDia: m.pctInv,
-                    fatiaInvestDia: m.fatiaInvestDia,
+                    id: Date.now(),
+                    tipoRegistro: 'moto',
+                    data: agoraData.toLocaleDateString('pt-BR'),
+                    diaNum: agoraData.getDate(),
+                    mesAno: mesRefStr,
+                    bruto: calc.bruto.toFixed(2),
+                    km,
+                    eficiencia: calc.eff.toFixed(2),
+                    obs: calc.obs,
+                    lucroDia: calc.lucroTotalDia,
+                    pctInvestDia: pctInv,
+                    fatiaInvestDia: totalInvestDia,
                     fatiaInvestPorPlat,
-                    valorDiaADia: m.valorDiaADia,
-                    b99, c99, bUber, cUber, bEntApps, bDiaria,
-                    eff99: m.eff99.toFixed(2), effUber: m.effUber.toFixed(2), effEntApps: m.effEntApps.toFixed(2), effDiaria: m.effDiaria.toFixed(2)
+                    valorDiaADia,
+                    b99,
+                    bUber,
+                    bEntregasApps: bEntApps,
+                    bDiariaEntrega: bDiaria
+                });
+                config.tripOleo = (config.tripOleo || 0) + km;
+                config.tripGeral = (config.tripGeral || 0) + km;
+                ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','bruto_entregas_apps','bruto_diaria_entrega','km_dia','bruto','obs'].forEach(id => {
+                    const el = document.getElementById(id); if (el) el.value = '';
                 });
             }
 
-            ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','bruto_entregas_apps','bruto_diaria_entrega','km_dia','bruto','obs'].forEach(id => {
-                const el = document.getElementById(id); if (el) el.value = '';
-            });
+            salvarNoFirebase();
+            limparRascunhoLancamento();
+            carregarConfigNaTela();
+            atualizarPreviaDivisaoLucro();
+            atualizarInterfaceDinamica();
+            renderTable();
+            renderGerenciador();
+        }
 
-            salvarNoFirebase(); limparRascunhoLancamento(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador();
+        function fatiasPorPlatSeguro(mapa, pk, idGasto) {
+            return Number((mapa?.[pk]?.[idGasto] || 0).toFixed(2));
         }
 
         function editarLancamento(id) {
             const item = db.find(x => x.id === id);
-            if (!item) return;
-            if (item.tipoRegistro === 'fixo') {
-                alert('Lançamentos de salário fixo podem ser excluídos pelo botão ✕.');
-                return;
-            }
-            if (modoRegimeAtivo !== 'moto') {
-                modoRegimeAtivo = 'moto';
-                aplicarEstadoVisualRegime();
-            }
+            if (!item || item.tipoRegistro === 'fixo') return;
             document.getElementById('edit_lancamento_id').value = item.id;
             document.getElementById('bruto_99').value = item.b99 || '';
-            document.getElementById('carteira_99_hoje').value = item.c99 || '';
             document.getElementById('bruto_uber').value = item.bUber || '';
-            document.getElementById('carteira_uber_hoje').value = item.cUber || '';
-            document.getElementById('bruto_entregas_apps').value = item.bEntApps || '';
-            document.getElementById('bruto_diaria_entrega').value = item.bDiaria || '';
+            document.getElementById('bruto_entregas_apps').value = item.bEntregasApps || '';
+            document.getElementById('bruto_diaria_entrega').value = item.bDiariaEntrega || '';
             document.getElementById('km_dia').value = item.km || '';
             if (item.pctInvestDia !== undefined && isInvestimentoAtivo()) {
                 sincronizarPercentualSemTravar(item.pctInvestDia, 'lanc');
@@ -4368,7 +4480,7 @@
             document.getElementById('banner-editando-lancamento').style.display = 'block';
             document.getElementById('btn-registrar-lancamento').innerText = "💾 SALVAR ALTERAÇÃO";
             document.getElementById('btn-cancelar-lancamento').style.display = 'block';
-            trocarTab('diario');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function cancelarEdicaoLancamento() {
@@ -4380,269 +4492,339 @@
             document.getElementById('btn-registrar-lancamento').innerText = "REGISTRAR LANÇAMENTO";
             document.getElementById('btn-cancelar-lancamento').style.display = 'none';
             atualizarPreviaDivisaoLucro();
-            limparRascunhoLancamento();
         }
 
         function excluirLancamento(id) {
-            if (confirm('Excluir este lançamento?')) {
-                const item = db.find(x => x.id === id);
-                if (item && item.tipoRegistro !== 'fixo') {
-                    const kmItem = parseFloat(item.km) || 0;
-                    config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) - kmItem);
-                    config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) - kmItem);
-                }
-                db = db.filter(x => x.id !== id);
-                salvarNoFirebase(); atualizarPreviaDivisaoLucro(); atualizarInterfaceDinamica(); renderTable(); renderGerenciador();
+            if (!confirm('Apagar este lançamento?')) return;
+            const item = db.find(x => x.id === id);
+            if (item && item.tipoRegistro !== 'fixo') {
+                config.tripOleo = Math.max(0, (config.tripOleo || 0) - (item.km || 0));
+                config.tripGeral = Math.max(0, (config.tripGeral || 0) - (item.km || 0));
             }
+            db = db.filter(x => x.id !== id);
+            salvarNoFirebase();
+            carregarConfigNaTela();
+            atualizarPreviaDivisaoLucro();
+            atualizarInterfaceDinamica();
+            renderTable();
+            renderGerenciador();
         }
 
         function renderTable() {
             const tbody = document.querySelector('#tabela tbody');
-            let mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
-            let filtrados = db.filter(r => r.mesAno === mesRefStr || (!r.mesAno && mesAtualNav === new Date().getMonth() + 1 && anoAtualNav === new Date().getFullYear()));
-
-            if (!filtrados.length) {
-                tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">Sem lançamentos em ${mesRefStr}.</td></tr>`;
+            const mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
+            const itensMes = db.filter(r => r.mesAno === mesRefStr);
+            if (!itensMes.length) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">Sem lançamentos em ${nomesMeses[mesAtualNav]}.</td></tr>`;
                 return;
             }
-            tbody.innerHTML = filtrados.map(r => {
+            tbody.innerHTML = itensMes.map(r => {
                 const isFixo = r.tipoRegistro === 'fixo';
-                let badgeClass = "badge-medio";
-                if (isFixo) badgeClass = "badge-excelente";
-                else if (r.obs === "FRACO") badgeClass = "badge-ruim";
-                else if (r.obs === "EXCELENTE") badgeClass = "badge-excelente";
-
-                const partesRef = [];
-                if ((parseFloat(r.b99) || 0) > 0) partesRef.push(`99: R$${parseFloat(r.b99).toFixed(0)}`);
-                if ((parseFloat(r.bUber) || 0) > 0) partesRef.push(`Uber: R$${parseFloat(r.bUber).toFixed(0)}`);
-                if ((parseFloat(r.bEntApps) || 0) > 0) partesRef.push(`Apps: R$${parseFloat(r.bEntApps).toFixed(0)}`);
-                if ((parseFloat(r.bDiaria) || 0) > 0) partesRef.push(`Diária: R$${parseFloat(r.bDiaria).toFixed(0)}`);
-                const resumoRef = isFixo ? `Salário Fixo` : (partesRef.length ? `${partesRef.join(' · ')} · ${r.km}km` : `${r.km}km`);
-
-                return `<tr>
-                    <td>${r.data}</td>
-                    <td style="color:var(--green); font-weight:800;">R$ ${parseFloat(r.bruto).toFixed(2)}</td>
-                    <td style="font-size:9px; color:#d4d4d8;">${resumoRef}</td>
-                    <td><span class="badge-obs ${badgeClass}">${r.obs}</span></td>
-                    <td>
-                        ${!isFixo ? `<button class="btn-edit-mini" onclick="editarLancamento(${r.id})">✏️</button>` : ''}
-                        <button class="btn-del" onclick="excluirLancamento(${r.id})">✕</button>
-                    </td>
-                </tr>`;
+                const badgeClass = isFixo ? 'badge-medio' : (r.obs === 'RUIM' ? 'badge-ruim' : r.obs === 'MÉDIO' ? 'badge-medio' : 'badge-excelente');
+                const refTxt = isFixo ? 'Fixo' : `${r.km}km · R$${r.eficiencia}/km`;
+                const btnEdit = isFixo ? '' : `<button class="btn-edit-mini" onclick="editarLancamento(${r.id})">✏️</button>`;
+                return `
+                    <tr>
+                        <td>${r.data}</td>
+                        <td><strong>R$ ${Number(r.bruto || 0).toFixed(2)}</strong></td>
+                        <td>${refTxt}</td>
+                        <td><span class="badge-obs ${badgeClass}">${r.obs}</span></td>
+                        <td style="white-space:nowrap;">${btnEdit} <button class="btn-del" onclick="excluirLancamento(${r.id})">✕</button></td>
+                    </tr>
+                `;
             }).join('');
         }
+
+        function renderGerenciador() {
+            sincronizarReferenciaLegadaPlat();
+            const mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
+            document.getElementById('label-mes-navegacao').innerText = `${nomesMeses[mesAtualNav]} / ${anoAtualNav}`;
+            document.getElementById('lbl-mes-fechamento').innerText = `${nomesMeses[mesAtualNav]} / ${anoAtualNav}`;
+
+            const gridDias = document.getElementById('grid-calendario-dias');
+            gridDias.innerHTML = '';
+            const totalDiasMes = new Date(anoAtualNav, mesAtualNav, 0).getDate();
+            for (let d = 1; d <= totalDiasMes; d++) {
+                const temLanc = db.some(r => r.mesAno === mesRefStr && r.diaNum === d);
+                const temConta = contasCadastradas.some(c => c.mesAnoRef === mesRefStr && parseInt(c.vencimento) === d);
+                const cel = document.createElement('div');
+                cel.className = `dia-celula ${temLanc ? 'tem-lancamento' : ''} ${temConta ? 'tem-conta' : ''}`;
+                cel.innerHTML = `<div>${d}</div><div style="display:flex; gap:2px;">${temLanc ? '<div class="bolinha-lancamento"></div>' : ''}${temConta ? '<div class="bolinha-conta"></div>' : ''}</div>`;
+                cel.onclick = () => abrirDetalhesDia(d, mesRefStr);
+                gridDias.appendChild(cel);
+            }
+
+            let htmlAi = "";
+            if (config.tipoVeiculo !== 'Carro' && config.metaOleo) {
+                const kmRestante = config.metaOleo - (config.tripOleo || 0);
+                htmlAi += kmRestante <= 0
+                    ? `<div style="color:var(--red); font-weight:800;">⚠️ Troca de óleo vencida!</div>`
+                    : `<div style="color:var(--green);">🛢️ Faltam <strong>${kmRestante.toFixed(0)} km</strong> para troca de óleo.</div>`;
+            }
+
+            const contasVencendo = contasCadastradas.filter(c => c.mesAnoRef === mesRefStr && !c.paga);
+            if (contasVencendo.length) {
+                htmlAi += `<div style="color:var(--accent); margin-top:4px;">📌 <strong>${contasVencendo.length}</strong> conta(s) pendente(s) no mês.</div>`;
+            }
+            if (!htmlAi) htmlAi = `<div style="color:var(--text-muted);">Tudo em dia por aqui.</div>`;
+            document.getElementById('ai-feedback').innerHTML = htmlAi;
+
+            const gridCofres = document.getElementById('grid-cofres-geral');
+            if (!gastosMensais.length) {
+                gridCofres.innerHTML = `<div style="font-size:10.5px; color:var(--text-muted);">Nenhuma caixinha criada ainda.</div>`;
+            } else {
+                gridCofres.innerHTML = gastosMensais.map(g => {
+                    const saldoReal = parseFloat(cofresGerais[g.id] || 0) || 0;
+                    const metaMensal = parseFloat(g.valor) || 0;
+                    const pct = metaMensal > 0 ? Math.min(100, (saldoReal / metaMensal) * 100) : 0;
+                    return `
+                        <div class="cofre-card-compacto" style="border-left: 3px solid ${g.cor};">
+                            <div class="cofre-topo">
+                                <span style="font-size:11px; font-weight:800;">${g.emoji} ${g.nome}</span>
+                                <strong style="color:${g.cor}; font-size:11.5px;">R$ ${saldoReal.toFixed(2)}</strong>
+                            </div>
+                            <div style="width:100%; background:#18181f; height:5px; border-radius:999px; overflow:hidden;">
+                                <div style="width:${pct}%; background:${g.cor}; height:100%;"></div>
+                            </div>
+                            <div class="cofre-acoes-rapidas">
+                                <button class="btn-cofre-pill" onclick="prepararRetiradaCofre(${g.id})">💸 Retirar</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const lancMes = db.filter(r => r.mesAno === mesRefStr);
+            const totalBrutoMes = lancMes.reduce((acc, r) => acc + (parseFloat(r.bruto) || 0), 0);
+            const totalKmMes = lancMes.reduce((acc, r) => acc + (parseFloat(r.km) || 0), 0);
+            const totalContasMes = contasCadastradas.filter(c => c.mesAnoRef === mesRefStr).reduce((acc, c) => acc + (parseFloat(c.valor) || 0), 0);
+            document.getElementById('painel-fechamento-mes').innerHTML = `
+                Lançamentos no mês: <strong>${lancMes.length}</strong> · Bruto: <strong style="color:var(--green);">R$ ${totalBrutoMes.toFixed(2)}</strong><br>
+                KM rodados: <strong>${totalKmMes.toFixed(0)} km</strong> · Contas do mês: <strong style="color:var(--accent);">R$ ${totalContasMes.toFixed(2)}</strong>
+            `;
+
+            const brutoGeral = db.reduce((acc, r) => acc + (parseFloat(r.bruto) || 0), 0);
+            const kmGeral = db.reduce((acc, r) => acc + (parseFloat(r.km) || 0), 0);
+            const saldoCofresTotal = Object.values(cofresGerais).reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+            document.getElementById('comparativo-conteudo').innerHTML = `
+                Bruto acumulado: <strong style="color:var(--green);">R$ ${brutoGeral.toFixed(2)}</strong> · KM total: <strong>${kmGeral.toFixed(0)} km</strong><br>
+                Saldo somado nos cofres: <strong style="color:var(--accent);">R$ ${saldoCofresTotal.toFixed(2)}</strong>
+            `;
+
+            renderContasESaidas(mesRefStr);
+            renderHistoricoAbastecimentos();
+        }
+
+        function prepararRetiradaCofre(idGasto) {
+            document.getElementById('saida_cofre').value = idGasto;
+            document.getElementById('saida_desc').focus();
+            document.getElementById('card-retirada-rapida').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function abrirDetalhesDia(dia, mesRefStr) {
+            const lancs = db.filter(r => r.mesAno === mesRefStr && r.diaNum === dia);
+            const contas = contasCadastradas.filter(c => c.mesAnoRef === mesRefStr && parseInt(c.vencimento) === dia);
+            document.getElementById('modal-dia-titulo').innerText = `📅 DIA ${String(dia).padStart(2, '0')}/${mesRefStr}`;
+            let html = "";
+            if (lancs.length) {
+                html += `<strong style="color:var(--green);">Lançamentos:</strong><br>` + lancs.map(l => `• R$ ${Number(l.bruto || 0).toFixed(2)}${l.tipoRegistro !== 'fixo' ? ` (${l.km} km · R$ ${l.eficiencia}/km)` : ' (Fixo)'}`).join('<br>') + `<br><br>`;
+            }
+            if (contas.length) {
+                html += `<strong style="color:var(--accent);">Contas:</strong><br>` + contas.map(c => `• ${c.nome}: R$ ${Number(c.valor || 0).toFixed(2)} ${c.paga ? '(Paga)' : '(Pendente)'}`).join('<br>');
+            }
+            if (!html) html = "Nenhum registro neste dia.";
+            document.getElementById('modal-dia-corpo').innerHTML = html;
+            document.getElementById('modal-dia').style.display = 'flex';
+        }
+
+        function fecharModalDia() { document.getElementById('modal-dia').style.display = 'none'; }
 
         function mudarTipoContaForm() {
             document.getElementById('bloco_qtd_parcelas').style.display = document.getElementById('conta_tipo').value === 'parcelada' ? 'block' : 'none';
         }
 
         function cadastrarConta() {
+            const mesInicio = parseInt(document.getElementById('conta_mes_inicio').value) || mesAtualNav;
+            const anoInicio = parseInt(document.getElementById('conta_ano_inicio').value) || anoAtualNav;
+            const tipo = document.getElementById('conta_tipo').value;
             const cofreId = document.getElementById('conta_cofre').value;
             const nome = document.getElementById('conta_nome').value.trim();
             const valor = parseFloat(document.getElementById('conta_valor').value);
-            const tipo = document.getElementById('conta_tipo').value;
-            const vencimento = parseInt(document.getElementById('conta_vencimento').value) || 1;
-            const mesInicio = parseInt(document.getElementById('conta_mes_inicio').value) || mesAtualNav;
-            const anoInicio = parseInt(document.getElementById('conta_ano_inicio').value) || anoAtualNav;
-            const parcelas = tipo === 'parcelada' ? (parseInt(document.getElementById('conta_parcelas').value) || 1) : 1;
-            if (!cofreId || !nome || isNaN(valor) || valor <= 0) { alert('Preencha todos os campos!'); return; }
+            const vencimento = parseInt(document.getElementById('conta_vencimento').value) || 10;
+            const parcelas = parseInt(document.getElementById('conta_parcelas').value) || 1;
+            if (!nome || isNaN(valor) || valor <= 0) { alert('Preencha nome e valor!'); return; }
 
             if (tipo === 'parcelada') {
                 for (let i = 0; i < parcelas; i++) {
-                    let mCalc = mesInicio + i, aCalc = anoInicio;
-                    while (mCalc > 12) { mCalc -= 12; aCalc++; }
-                    contasCadastradas.push({ id: Date.now() + i, tipo: 'parcelada', cofreId, nome: `${nome} (${i+1}/${parcelas})`, valor, mesAnoRef: `${String(mCalc).padStart(2, '0')}/${aCalc}`, vencimento, paga: false });
+                    let m = mesInicio + i, a = anoInicio;
+                    while (m > 12) { m -= 12; a++; }
+                    contasCadastradas.push({ id: Date.now() + i, tipo, cofreId, nome: parcelas > 1 ? `${nome} (${i+1}/${parcelas})` : nome, valor, mesAnoRef: `${String(m).padStart(2, '0')}/${a}`, vencimento, paga: false });
                 }
             } else {
                 contasCadastradas.push({ id: Date.now(), tipo, cofreId, nome, valor, mesAnoRef: `${String(mesInicio).padStart(2, '0')}/${anoInicio}`, vencimento, paga: false });
             }
+
             ['conta_nome','conta_valor','conta_vencimento'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             salvarNoFirebase(); renderGerenciador();
         }
 
-        function abrirModalExcluirConta(contaId) {
-            const c = contasCadastradas.find(x => x.id == contaId);
+        function pagarConta(id) {
+            const c = contasCadastradas.find(x => x.id === id);
+            if (!c || c.paga) return;
+            const saldoCofre = parseFloat(cofresGerais[c.cofreId] || 0) || 0;
+            if (saldoCofre < c.valor && !confirm(`Saldo do cofre (R$ ${saldoCofre.toFixed(2)}) menor que a conta (R$ ${Number(c.valor).toFixed(2)}). Marcar paga mesmo assim?`)) return;
+            cofresGerais[c.cofreId] = Number(Math.max(0, saldoCofre - c.valor).toFixed(2));
+            c.paga = true;
+            historicoSaidas.unshift({ id: Date.now(), data: new Date().toLocaleDateString('pt-BR'), mesAno: c.mesAnoRef, cofreId: c.cofreId, desc: `Pgto: ${c.nome}`, valor: c.valor });
+            salvarNoFirebase(); renderGerenciador();
+        }
+
+        function abrirModalExcluirConta(id) {
+            const c = contasCadastradas.find(x => x.id === id);
             if (!c) return;
-            contaParaExcluirId = contaId;
-            document.getElementById('modal-excluir-texto').innerHTML = `Deseja excluir a conta <strong>"${c.nome}"</strong> (R$ ${parseFloat(c.valor).toFixed(2)})?`;
+            contaParaExcluirId = id;
+            document.getElementById('modal-excluir-texto').innerHTML = `Excluir <strong>${c.nome}</strong> (R$ ${Number(c.valor).toFixed(2)})?`;
             document.getElementById('check-apagar-tudo').checked = false;
             document.getElementById('modal-excluir-conta').style.display = 'flex';
         }
+
         function fecharModalExcluirConta() { contaParaExcluirId = null; document.getElementById('modal-excluir-conta').style.display = 'none'; }
+
         function confirmarExclusaoContaModal() {
             if (!contaParaExcluirId) return;
-            const c = contasCadastradas.find(x => x.id == contaParaExcluirId);
+            const c = contasCadastradas.find(x => x.id === contaParaExcluirId);
+            if (!c) { fecharModalExcluirConta(); return; }
             const apagarTudo = document.getElementById('check-apagar-tudo').checked;
-            if (c && apagarTudo) {
+            if (apagarTudo) {
                 const nomeBase = c.nome.replace(/\s\(\d+\/\d+\)$/, '');
                 contasCadastradas = contasCadastradas.filter(x => x.nome.replace(/\s\(\d+\/\d+\)$/, '') !== nomeBase);
             } else {
-                contasCadastradas = contasCadastradas.filter(x => x.id != contaParaExcluirId);
+                contasCadastradas = contasCadastradas.filter(x => x.id !== contaParaExcluirId);
             }
             fecharModalExcluirConta(); salvarNoFirebase(); renderGerenciador();
-        }
-
-        function pagarContaDoCofre(contaId) {
-            const c = contasCadastradas.find(x => x.id == contaId);
-            if (!c || c.paga) return;
-            const saldoCofre = cofresGerais[c.cofreId] || 0;
-            const valorConta = parseFloat(c.valor) || 0;
-            if (saldoCofre < valorConta) { alert(`Saldo insuficiente no cofre (R$ ${saldoCofre.toFixed(2)}).`); return; }
-            if (confirm(`Pagar "${c.nome}" (R$ ${valorConta.toFixed(2)})?`)) {
-                cofresGerais[c.cofreId] = Number((saldoCofre - valorConta).toFixed(2));
-                c.paga = true;
-                const g = gastosMensais.find(x => x.id == c.cofreId);
-                historicoSaidas.unshift({ id: Date.now(), data: new Date().toLocaleDateString('pt-BR'), cofreId: c.cofreId, cofreNome: g ? `${g.emoji} ${g.nome}` : 'Cofre', desc: `Conta: ${c.nome}`, valor: valorConta });
-                salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
-            }
         }
 
         function lancarSaidaCofre() {
             const cofreId = document.getElementById('saida_cofre').value;
             const desc = document.getElementById('saida_desc').value.trim();
             const valor = parseFloat(document.getElementById('saida_valor').value);
-            if (!cofreId || !desc || isNaN(valor) || valor <= 0) { alert('Preencha descrição e valor!'); return; }
-            const saldoAtual = cofresGerais[cofreId] || 0;
-            if (valor > saldoAtual) { alert('Saldo insuficiente!'); return; }
-            cofresGerais[cofreId] = Number((saldoAtual - valor).toFixed(2));
-            const g = gastosMensais.find(x => x.id == cofreId);
-            historicoSaidas.unshift({ id: Date.now(), data: new Date().toLocaleDateString('pt-BR'), cofreId, cofreNome: g ? `${g.emoji} ${g.nome}` : 'Cofre', desc, valor });
+            if (!desc || isNaN(valor) || valor <= 0) { alert('Preencha descrição e valor!'); return; }
+            const saldoAtual = parseFloat(cofresGerais[cofreId] || 0) || 0;
+            if (saldoAtual < valor && !confirm(`Saldo do cofre (R$ ${saldoAtual.toFixed(2)}) menor que a retirada (R$ ${valor.toFixed(2)}). Confirmar mesmo assim?`)) return;
+            cofresGerais[cofreId] = Number(Math.max(0, saldoAtual - valor).toFixed(2));
+            historicoSaidas.unshift({ id: Date.now(), data: new Date().toLocaleDateString('pt-BR'), mesAno: `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`, cofreId, desc, valor });
             document.getElementById('saida_desc').value = '';
             document.getElementById('saida_valor').value = '';
-            salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
+            salvarNoFirebase(); renderGerenciador();
         }
 
-        function excluirSaida(saidaId) {
-            if (confirm('Excluir retirada e devolver ao cofre?')) {
-                const s = historicoSaidas.find(x => x.id == saidaId);
-                if (s && s.cofreId) cofresGerais[s.cofreId] = Number(((cofresGerais[s.cofreId] || 0) + parseFloat(s.valor)).toFixed(2));
-                historicoSaidas = historicoSaidas.filter(x => x.id != saidaId);
-                salvarNoFirebase(); atualizarInterfaceDinamica(); renderGerenciador();
+        function excluirSaida(id) {
+            if (confirm('Apagar este registro de retirada?')) {
+                historicoSaidas = historicoSaidas.filter(s => s.id !== id);
+                salvarNoFirebase(); renderGerenciador();
             }
         }
 
-        function renderGerenciador() {
-            const nomeMes = nomesMeses[mesAtualNav];
-            const mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
-            document.getElementById('label-mes-navegacao').innerText = `${nomeMes} / ${anoAtualNav}`;
-            document.getElementById('lbl-mes-fechamento').innerText = `${nomeMes} / ${anoAtualNav}`;
-
-            const lancamentosMes = db.filter(r => r.mesAno === mesRefStr || (!r.mesAno && mesAtualNav === new Date().getMonth() + 1 && anoAtualNav === new Date().getFullYear()));
-            const contasMes = contasCadastradas.filter(c => c.mesAnoRef === mesRefStr || (!c.mesAnoRef && mesAtualNav === new Date().getMonth() + 1 && anoAtualNav === new Date().getFullYear()));
-
-            const gridDias = document.getElementById('grid-calendario-dias');
-            const diasNoMes = new Date(anoAtualNav, mesAtualNav, 0).getDate();
-            let diasHtml = "";
-            for (let d = 1; d <= diasNoMes; d++) {
-                const temLanc = lancamentosMes.some(r => parseInt(r.diaNum) === d);
-                const temConta = contasMes.some(c => parseInt(c.vencimento) === d && !c.paga);
-                diasHtml += `<div class="dia-celula ${temLanc ? 'tem-lancamento' : ''} ${temConta ? 'tem-conta' : ''}" onclick="verDetalhesDia(${d}, '${mesRefStr}')">${d}${temLanc ? '<div class="bolinha-lancamento"></div>' : ''}${temConta ? '<div class="bolinha-conta"></div>' : ''}</div>`;
-            }
-            gridDias.innerHTML = diasHtml;
-
-            const totalContasMes = contasMes.reduce((acc, c) => acc + (parseFloat(c.valor) || 0), 0);
-            const totalContasPagas = contasMes.filter(c => c.paga).reduce((acc, c) => acc + (parseFloat(c.valor) || 0), 0);
-            const saldoTotalCofres = Object.values(cofresGerais).reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
-            const totalBrutoMes = lancamentosMes.reduce((acc, r) => acc + (parseFloat(r.bruto) || 0), 0);
-            const totalKmMes = lancamentosMes.reduce((acc, r) => acc + (parseFloat(r.km) || 0), 0);
-
-            document.getElementById('painel-fechamento-mes').innerHTML = `
-                Faturamento no mês: <strong style="color:var(--green);">R$ ${totalBrutoMes.toFixed(2)}</strong> (${totalKmMes.toFixed(0)} km)<br>
-                Contas: <strong>R$ ${totalContasMes.toFixed(2)}</strong> · Pagas: <strong style="color:var(--green);">R$ ${totalContasPagas.toFixed(2)}</strong><br>
-                Saldo nos cofres: <strong style="color:var(--accent);">R$ ${saldoTotalCofres.toFixed(2)}</strong>
-            `;
-
-            const totalBrutoGeral = db.reduce((acc, r) => acc + (parseFloat(r.bruto) || 0), 0);
-            const totalKmGeral = db.reduce((acc, r) => acc + (parseFloat(r.km) || 0), 0);
-            document.getElementById('comparativo-conteudo').innerHTML = `
-                Total acumulado: <strong style="color:var(--green);">R$ ${totalBrutoGeral.toFixed(2)}</strong> · KM total: <strong>${totalKmGeral.toFixed(0)} km</strong>
-            `;
-
-            const tbContas = document.querySelector('#tabela-contas tbody');
-            if (!contasMes.length) tbContas.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">Sem contas em ${nomeMes}.</td></tr>`;
-            else tbContas.innerHTML = contasMes.map(c => {
-                const g = gastosMensais.find(x => x.id == c.cofreId);
-                return `<tr>
-                    <td>${c.nome}</td>
-                    <td>${g ? `${g.emoji} ${g.nome}` : 'Cofre'}</td>
-                    <td style="color:var(--accent); font-weight:800;">R$ ${parseFloat(c.valor).toFixed(2)}</td>
-                    <td>Dia ${c.vencimento}</td>
-                    <td>
-                        ${c.paga ? '<span class="badge-obs badge-excelente">PAGO</span>' : `<button onclick="pagarContaDoCofre(${c.id})" style="background:var(--green-soft); color:var(--green); border:1px solid rgba(34,197,94,0.4); padding:4px 7px; border-radius:8px; cursor:pointer; font-weight:800; font-size:9px;">PAGAR</button>`}
-                        <button class="btn-del" onclick="abrirModalExcluirConta(${c.id})">✕</button>
-                    </td>
-                </tr>`;
-            }).join('');
-
-            const tbSaidas = document.querySelector('#tabela-saidas tbody');
-            if (!historicoSaidas.length) tbSaidas.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">Sem retiradas.</td></tr>`;
-            else tbSaidas.innerHTML = historicoSaidas.map(s => `<tr><td>${s.data}</td><td>${s.cofreNome || 'Cofre'}</td><td>${s.desc}</td><td style="color:var(--red); font-weight:800;">-R$ ${parseFloat(s.valor).toFixed(2)}</td><td><button class="btn-del" onclick="excluirSaida(${s.id})">✕</button></td></tr>`).join('');
-
-            const metaOleo = parseFloat(config.metaOleo) || 0;
-            const tripOleo = parseFloat(config.tripOleo) || 0;
-            const faltaOleo = metaOleo > 0 ? Math.max(0, metaOleo - tripOleo) : 0;
-            document.getElementById('ai-feedback').innerHTML = metaOleo > 0
-                ? `Óleo: <strong>${tripOleo.toFixed(0)} / ${metaOleo.toFixed(0)} km</strong> · Restam <strong>${faltaOleo.toFixed(0)} km</strong>.`
-                : `Configure a meta de troca de óleo em <strong>Ajustes</strong> para acompanhar a quilometragem.`;
-        }
-
-        function verDetalhesDia(dia, mesRefStr) {
-            const lancs = db.filter(r => parseInt(r.diaNum) === dia && (r.mesAno === mesRefStr || !r.mesAno));
-            const contas = contasCadastradas.filter(c => parseInt(c.vencimento) === dia && (c.mesAnoRef === mesRefStr || !c.mesAnoRef));
-            document.getElementById('modal-dia-titulo').innerText = `📅 DIA ${dia} (${mesRefStr})`;
-            let html = "";
-            if (lancs.length) {
-                html += `<strong style="color:var(--green);">Lançamentos:</strong><br>`;
-                lancs.forEach(l => {
-                    html += `• R$ ${parseFloat(l.bruto).toFixed(2)} (${l.km} km · ${l.obs})<br>`;
+        function renderContasESaidas(mesRefStr) {
+            const selConta = document.getElementById('conta_cofre');
+            const selSaida = document.getElementById('saida_cofre');
+            if (selConta && selSaida) {
+                selConta.innerHTML = ''; selSaida.innerHTML = '';
+                gastosMensais.forEach(g => {
+                    const opt1 = document.createElement('option'); opt1.value = g.id; opt1.text = `${g.emoji} ${g.nome}`; selConta.appendChild(opt1);
+                    const opt2 = document.createElement('option'); opt2.value = g.id; opt2.text = `${g.emoji} ${g.nome} (R$ ${(cofresGerais[g.id] || 0).toFixed(2)})`; selSaida.appendChild(opt2);
                 });
-            } else html += `Sem lançamentos neste dia.<br>`;
-            if (contas.length) {
-                html += `<br><strong style="color:var(--accent);">Contas:</strong><br>`;
-                contas.forEach(c => { html += `• ${c.nome}: R$ ${parseFloat(c.valor).toFixed(2)} (${c.paga ? 'Paga' : 'Pendente'})<br>`; });
             }
-            document.getElementById('modal-dia-corpo').innerHTML = html;
-            document.getElementById('modal-dia').style.display = 'flex';
+
+            const tbodyContas = document.querySelector('#tabela-contas tbody');
+            const contasMes = contasCadastradas.filter(c => c.mesAnoRef === mesRefStr);
+            if (!contasMes.length) {
+                tbodyContas.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">Sem contas neste mês.</td></tr>`;
+            } else {
+                tbodyContas.innerHTML = contasMes.map(c => {
+                    const g = gastosMensais.find(x => x.id == c.cofreId);
+                    return `
+                        <tr>
+                            <td><strong>${c.nome}</strong></td>
+                            <td>${g ? `${g.emoji} ${g.nome}` : '-'}</td>
+                            <td>R$ ${Number(c.valor || 0).toFixed(2)}</td>
+                            <td>Dia ${c.vencimento}</td>
+                            <td style="white-space:nowrap;">
+                                ${c.paga ? '<span class="badge-obs badge-excelente">PAGA</span>' : `<button onclick="pagarConta(${c.id})" style="background:var(--green); color:#052e16; border:none; padding:4px 8px; border-radius:8px; cursor:pointer; font-weight:800; font-size:9px;">PAGAR</button>`}
+                                <button class="btn-del" onclick="abrirModalExcluirConta(${c.id})">✕</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const tbodySaidas = document.querySelector('#tabela-saidas tbody');
+            const saidasMes = historicoSaidas.filter(s => s.mesAno === mesRefStr);
+            if (!saidasMes.length) {
+                tbodySaidas.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">Sem retiradas neste mês.</td></tr>`;
+            } else {
+                tbodySaidas.innerHTML = saidasMes.map(s => {
+                    const g = gastosMensais.find(x => x.id == s.cofreId);
+                    return `
+                        <tr>
+                            <td>${s.data}</td>
+                            <td>${g ? g.emoji : '-'}</td>
+                            <td>${s.desc}</td>
+                            <td style="color:var(--red); font-weight:700;">-R$ ${Number(s.valor || 0).toFixed(2)}</td>
+                            <td><button class="btn-del" onclick="excluirSaida(${s.id})">✕</button></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
         }
-        function fecharModalDia() { document.getElementById('modal-dia').style.display = 'none'; }
 
         function enviarRelatorioWhatsApp() {
-            const ultimo = db[0];
-            if (!ultimo) { alert('Sem lançamentos.'); return; }
-            const texto = `*Resumo (${ultimo.data})*\nTotal: R$ ${parseFloat(ultimo.bruto).toFixed(2)}\nKM: ${ultimo.km} km\nAvaliação: ${ultimo.obs}`;
-            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, '_blank');
+            sincronizarReferenciaLegadaPlat();
+            const mesRefStr = `${String(mesAtualNav).padStart(2, '0')}/${anoAtualNav}`;
+            const lancMes = db.filter(r => r.mesAno === mesRefStr);
+            const brutoMes = lancMes.reduce((acc, r) => acc + (parseFloat(r.bruto) || 0), 0);
+            const kmMes = lancMes.reduce((acc, r) => acc + (parseFloat(r.km) || 0), 0);
+            const saldoCofres = Object.values(cofresGerais).reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+            const txt = `*RESUMO (${nomesMeses[mesAtualNav]}/${anoAtualNav})*\nBruto: R$ ${brutoMes.toFixed(2)}\nKM: ${kmMes.toFixed(0)} km\nCofres: R$ ${saldoCofres.toFixed(2)}`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
         }
 
         function exportarBackup() {
-            const blob = new Blob([JSON.stringify({ modoRegimeAtivo, pendenteFixo, acumuladoInvestimentoSemana, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, pendentesPorPlat, contasCadastradas, historicoSaidas }, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup_financeiro_${new Date().toISOString().slice(0,10)}.json`; a.click();
+            const dados = { modoRegimeAtivo, pendenteFixo, acumuladoInvestimentoSemana, baseTanqueCheio, abastecimentos, config, gastosMensais, carteiraPatrimonio, cotacoesCache, db, cofresGerais, pendente99, pendenteUber, pendentesPorPlat, contasCadastradas, historicoSaidas };
+            const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `backup_financeiro_${new Date().toISOString().slice(0,10)}.json`; a.click();
         }
+
         function importarBackupClick() { document.getElementById('fileInput').click(); }
+
         function importarBackup(event) {
-            const file = event.target.files[0]; if (!file) return;
+            const file = event.target.files[0];
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const data = JSON.parse(e.target.result);
-                    if (data.modoRegimeAtivo) modoRegimeAtivo = data.modoRegimeAtivo;
-                    if (data.pendenteFixo) pendenteFixo = data.pendenteFixo;
-                    if (data.acumuladoInvestimentoSemana !== undefined) acumuladoInvestimentoSemana = Number(parseFloat(data.acumuladoInvestimentoSemana) || 0);
-                    if (data.baseTanqueCheio) baseTanqueCheio = data.baseTanqueCheio;
-                    if (data.abastecimentos) abastecimentos = data.abastecimentos;
-                    if (data.config) config = { ...config, ...data.config };
-                    if (data.gastosMensais) gastosMensais = data.gastosMensais;
-                    if (data.carteiraPatrimonio) carteiraPatrimonio = data.carteiraPatrimonio;
-                    if (data.cotacoesCache) cotacoesCache = data.cotacoesCache;
-                    if (data.db) db = data.db;
-                    if (data.cofresGerais) cofresGerais = data.cofresGerais;
-                    if (data.pendentesPorPlat) pendentesPorPlat = { ...pendentesPorPlat, ...data.pendentesPorPlat };
-                    if (data.pendente99) pendentesPorPlat.p99 = { ...pendentesPorPlat.p99, ...data.pendente99 };
-                    if (data.pendenteUber) pendentesPorPlat.uber = { ...pendentesPorPlat.uber, ...data.pendenteUber };
+                    const d = JSON.parse(e.target.result);
+                    if (d.modoRegimeAtivo) modoRegimeAtivo = d.modoRegimeAtivo;
+                    if (d.pendenteFixo) pendenteFixo = d.pendenteFixo;
+                    if (d.acumuladoInvestimentoSemana !== undefined) acumuladoInvestimentoSemana = d.acumuladoInvestimentoSemana;
+                    if (d.baseTanqueCheio) baseTanqueCheio = d.baseTanqueCheio;
+                    if (Array.isArray(d.abastecimentos)) abastecimentos = d.abastecimentos;
+                    if (d.config) config = { ...config, ...d.config };
+                    if (Array.isArray(d.gastosMensais)) gastosMensais = d.gastosMensais;
+                    if (Array.isArray(d.carteiraPatrimonio)) carteiraPatrimonio = d.carteiraPatrimonio;
+                    if (d.cotacoesCache) cotacoesCache = d.cotacoesCache;
+                    if (Array.isArray(d.db)) db = d.db;
+                    if (d.cofresGerais) cofresGerais = d.cofresGerais;
+                    if (d.pendentesPorPlat) pendentesPorPlat = { ...pendentesPorPlat, ...d.pendentesPorPlat };
+                    if (d.pendente99) pendentesPorPlat.p99 = { ...criarEstadoPlataformaVazio(), ...d.pendente99 };
+                    if (d.pendenteUber) pendentesPorPlat.uber = { ...criarEstadoPlataformaVazio(), ...d.pendenteUber };
                     sincronizarReferenciaLegadaPlat();
-                    if (data.contasCadastradas) contasCadastradas = data.contasCadastradas;
-                    if (data.historicoSaidas) historicoSaidas = data.historicoSaidas;
-                    salvarNoFirebase(); carregarConfigNaTela(); sincronizarCamposBaseTanque(); renderPainelGastos(); renderTable(); renderGerenciador(); renderPatrimonio(); aplicarEstadoVisualRegime(); alert('Backup restaurado!');
-                } catch (err) { alert('Erro ao ler arquivo.'); }
+                    if (Array.isArray(d.contasCadastradas)) contasCadastradas = d.contasCadastradas;
+                    if (Array.isArray(d.historicoSaidas)) historicoSaidas = d.historicoSaidas;
+                    salvarNoFirebase(); carregarConfigNaTela(); sincronizarCamposBaseTanque(); renderPainelGastos(); renderTable(); renderGerenciador(); renderPatrimonio(); aplicarEstadoVisualRegime();
+                    alert('Backup restaurado!');
+                } catch (err) { alert('Erro ao ler backup.'); }
             };
             reader.readAsText(file);
         }
