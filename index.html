@@ -4425,21 +4425,23 @@
             return { brutoTotal, custoKm, custoEstimadoDia, lucroTotalDia, eficienciaValor, obs };
         }
 
-        // Calcula uma meta unica por caixinha e reparte essa meta entre
-        // as plataformas marcadas nela, conforme o faturamento de cada uma.
-        // Assim, marcar Uber + 99 nao duplica a meta da mesma caixinha.
+        // Calcula uma meta unica por caixinha e distribui essa necessidade
+        // entre as plataformas selecionadas, sem duplicar a meta.
         function calcularPlanoDistribuicaoCaixinhas(b99, bUber, bEntApps, bDiaria, lucroTotalDia) {
             const ativos = gastosMensais.filter(g => g.ativo);
             const valoresBrutos = { p99: b99, uber: bUber, ifood: bEntApps, diaria: bDiaria };
-            const fatiaInvestDia = (isInvestimentoAtivo() && lucroTotalDia > 0)
+            const investAtivo = isInvestimentoAtivo();
+            const fatiaInvestDia = (investAtivo && lucroTotalDia > 0)
                 ? Number(((lucroTotalDia * lerPercentualInvestimentoAtual()) / 100).toFixed(2)) : 0;
             const somaBrutosAtivos = PLATAFORMAS_OPCOES.reduce((acc, p) => {
                 const temCaixa = ativos.some(g => normalizarPlataformasCaixinha(g).includes(p.key));
                 return acc + (temCaixa ? (valoresBrutos[p.key] || 0) : 0);
             }, 0);
+
             const demandas = {};
             ativos.forEach(g => {
-                const plataformas = normalizarPlataformasCaixinha(g).filter(k => (valoresBrutos[k] || 0) > 0);
+                const plataformas = normalizarPlataformasCaixinha(g)
+                    .filter(k => (valoresBrutos[k] || 0) > 0);
                 const brutoElegivel = plataformas.reduce((a, k) => a + (valoresBrutos[k] || 0), 0);
                 const metaUnica = obterMetaPeriodoCaixinha(g, config.periodoMeta);
                 if (brutoElegivel <= 0 || metaUnica <= 0) return;
@@ -4494,9 +4496,12 @@
                 });
                 const inv = plano.investimentoPorPlat[p.key] || 0;
                 pend.total = Number(((pend.total || 0) + totalCaixas + inv).toFixed(2));
-                if (isInvestimentoAtivo() && inv > 0) pend.investPendente = Number(((pend.investPendente || 0) + inv).toFixed(2));
+                if (isInvestimentoAtivo() && inv > 0) {
+                    pend.investPendente = Number(((pend.investPendente || 0) + inv).toFixed(2));
+                }
             });
-            return plano;
+            // Mantém o retorno numérico original para compatibilidade com o app.
+            return plano.fatiaInvestDia;
         }
 
         function reverterLancamentoDosPendentes(item) {
@@ -4507,21 +4512,25 @@
             const bEntApps = parseFloat(item.bEntApps) || 0;
             const bDiaria = parseFloat(item.bDiariaEntrega) || 0;
             const lucroTotalDia = parseFloat(item.lucroDia) || 0;
-            const plano = item.planoDistribuicaoCaixinhas || calcularPlanoDistribuicaoCaixinhas(b99, bUber, bEntApps, bDiaria, lucroTotalDia);
+            const plano = calcularPlanoDistribuicaoCaixinhas(b99, bUber, bEntApps, bDiaria, lucroTotalDia);
             const valoresBrutos = { p99: b99, uber: bUber, ifood: bEntApps, diaria: bDiaria };
             PLATAFORMAS_OPCOES.forEach(p => {
                 const pend = obterPendenciaPlat(p.key);
                 const bruto = valoresBrutos[p.key] || 0;
-                if (bruto > 0) pend.totalBrutoAcumulado = Number(Math.max(0, (pend.totalBrutoAcumulado || 0) - bruto).toFixed(2));
-                const aloc = plano.porPlataforma?.[p.key] || {};
+                if (bruto > 0) {
+                    pend.totalBrutoAcumulado = Number(Math.max(0, (pend.totalBrutoAcumulado || 0) - bruto).toFixed(2));
+                }
+                const aloc = plano.porPlataforma[p.key] || {};
                 let totalCaixas = 0;
                 Object.entries(aloc).forEach(([id, valor]) => {
                     pend.itens[id] = Number(Math.max(0, (pend.itens[id] || 0) - valor).toFixed(2));
                     totalCaixas += valor;
                 });
-                const inv = plano.investimentoPorPlat?.[p.key] || 0;
+                const inv = plano.investimentoPorPlat[p.key] || 0;
                 pend.total = Number(Math.max(0, (pend.total || 0) - totalCaixas - inv).toFixed(2));
-                if (inv > 0) pend.investPendente = Number(Math.max(0, (pend.investPendente || 0) - inv).toFixed(2));
+                if (inv > 0) {
+                    pend.investPendente = Number(Math.max(0, (pend.investPendente || 0) - inv).toFixed(2));
+                }
             });
         }
 
@@ -4555,8 +4564,7 @@
                             config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) - (parseFloat(antigo.km) || 0));
                             config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) - (parseFloat(antigo.km) || 0));
                         }
-                        const planoDistribuicaoCaixinhas = aplicarLancamentoNosPendentes(b99, bUber, bEntApps, bDiaria, calc.lucroTotalDia);
-                        const fatiaInvestDia = planoDistribuicaoCaixinhas.fatiaInvestDia;
+                        const fatiaInvestDia = aplicarLancamentoNosPendentes(b99, bUber, bEntApps, bDiaria, calc.lucroTotalDia);
                         config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
                         config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
 
@@ -4569,7 +4577,6 @@
                             obs: calc.obs,
                             lucroDia: calc.lucroTotalDia,
                             fatiaInvestDia,
-                            planoDistribuicaoCaixinhas,
                             b99,
                             c99,
                             bUber,
@@ -4580,8 +4587,7 @@
                     }
                     cancelarEdicaoLancamento();
                 } else {
-                    const planoDistribuicaoCaixinhas = aplicarLancamentoNosPendentes(b99, bUber, bEntApps, bDiaria, calc.lucroTotalDia);
-                    const fatiaInvestDia = planoDistribuicaoCaixinhas.fatiaInvestDia;
+                    const fatiaInvestDia = aplicarLancamentoNosPendentes(b99, bUber, bEntApps, bDiaria, calc.lucroTotalDia);
                     config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
                     config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
 
@@ -4598,7 +4604,6 @@
                         obs: calc.obs,
                         lucroDia: calc.lucroTotalDia,
                         fatiaInvestDia,
-                        planoDistribuicaoCaixinhas,
                         b99,
                         c99,
                         bUber,
