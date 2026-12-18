@@ -3236,7 +3236,13 @@
         }
 
         function salvarNoFirebase(incluirRascunho = true) {
-            if (!dbRef || !currentUid) return Promise.resolve();
+            if (!dbRef || !currentUid) {
+                const erro = 'Usuário ainda não está conectado ao Firebase.';
+                console.error('Erro ao salvar no Firebase:', erro);
+                const statusEl = document.getElementById('sync-status');
+                if (statusEl) { statusEl.innerText = 'Erro ao salvar ⚠️'; statusEl.style.color = '#ef4444'; }
+                return Promise.resolve({ ok: false, error: erro });
+            }
             sincronizarReferenciaLegadaPlat();
             const rascunhoAtual = obterEstadoRascunhoAtual();
             const temRascunho = Boolean(incluirRascunho) && [
@@ -3270,13 +3276,21 @@
                 payload.rascunhoLancamento = null;
             }
 
-            return dbRef.update(payload).catch((err) => {
+            return dbRef.update(payload).then(() => {
+                const statusEl = document.getElementById('sync-status');
+                if (statusEl) {
+                    statusEl.innerText = 'Salvo na nuvem ✓';
+                    statusEl.style.color = '#22c55e';
+                }
+                return { ok: true };
+            }).catch((err) => {
                 console.error('Erro ao salvar no Firebase:', err);
                 const statusEl = document.getElementById('sync-status');
                 if (statusEl) {
-                    statusEl.innerText = "Erro ao salvar ⚠️";
-                    statusEl.style.color = "#ef4444";
+                    statusEl.innerText = 'Erro ao salvar ⚠️';
+                    statusEl.style.color = '#ef4444';
                 }
+                return { ok: false, error: err && err.message ? err.message : String(err) };
             });
         }
 
@@ -4525,7 +4539,7 @@
             });
         }
 
-        function registrar() {
+        async function registrar() {
             try {
                 const editIdRaw = document.getElementById('edit_lancamento_id')?.value || '';
                 const b99 = parseFloat(document.getElementById('bruto_99')?.value) || 0;
@@ -4611,6 +4625,18 @@
                 if (c99 > 0) obterPendenciaPlat('p99').ultimaCarteiraApp = c99;
                 if (cUber > 0) obterPendenciaPlat('uber').ultimaCarteiraApp = cUber;
 
+                // Só limpa os campos depois que o Firebase confirmar a gravação.
+                const resultadoSalvar = await salvarNoFirebase(false);
+                if (!resultadoSalvar || !resultadoSalvar.ok) {
+                    atualizarPreviaDivisaoLucro();
+                    atualizarInterfaceDinamica();
+                    renderTable();
+                    renderGerenciador();
+                    renderPatrimonio();
+                    alert('O lançamento foi processado, mas o Firebase não confirmou a gravação. Os campos foram mantidos. Erro: ' + ((resultadoSalvar && resultadoSalvar.error) || 'Falha desconhecida'));
+                    return;
+                }
+
                 ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','bruto_entregas_apps','bruto_diaria_entrega','km_dia','bruto','obs'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) {
@@ -4620,7 +4646,6 @@
                 });
 
                 limparRascunhoLancamento();
-                salvarNoFirebase(false);
                 atualizarPreviaDivisaoLucro();
                 atualizarInterfaceDinamica();
                 renderTable();
