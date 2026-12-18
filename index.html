@@ -3236,7 +3236,14 @@
         }
 
         function salvarNoFirebase(incluirRascunho = true) {
-            if (!dbRef || !currentUid) return Promise.resolve();
+            if (!dbRef || !currentUid) {
+                const statusEl = document.getElementById('sync-status');
+                if (statusEl) {
+                    statusEl.innerText = 'Sem conexão com a nuvem ⚠️';
+                    statusEl.style.color = '#ef4444';
+                }
+                return Promise.resolve(false);
+            }
             sincronizarReferenciaLegadaPlat();
             const rascunhoAtual = obterEstadoRascunhoAtual();
             const temRascunho = Boolean(incluirRascunho) && [
@@ -3270,13 +3277,21 @@
                 payload.rascunhoLancamento = null;
             }
 
-            return dbRef.update(payload).catch((err) => {
+            return dbRef.update(payload).then(() => {
+                const statusEl = document.getElementById('sync-status');
+                if (statusEl) {
+                    statusEl.innerText = 'Conectado ☁️';
+                    statusEl.style.color = '#22c55e';
+                }
+                return true;
+            }).catch((err) => {
                 console.error('Erro ao salvar no Firebase:', err);
                 const statusEl = document.getElementById('sync-status');
                 if (statusEl) {
-                    statusEl.innerText = "Erro ao salvar ⚠️";
-                    statusEl.style.color = "#ef4444";
+                    statusEl.innerText = 'Erro ao salvar ⚠️';
+                    statusEl.style.color = '#ef4444';
                 }
+                return false;
             });
         }
 
@@ -4525,7 +4540,24 @@
             });
         }
 
-        function registrar() {
+        async function registrar() {
+            const botao = document.getElementById('btn-registrar-lancamento');
+            if (botao && botao.disabled) return;
+
+            const textoOriginal = botao ? botao.innerText : 'REGISTRAR LANÇAMENTO';
+            // Cópia de segurança para desfazer alterações em memória se a nuvem recusar o salvamento.
+            const estadoAnterior = {
+                db: JSON.parse(JSON.stringify(db || [])),
+                config: JSON.parse(JSON.stringify(config || {})),
+                pendentesPorPlat: JSON.parse(JSON.stringify(pendentesPorPlat || {})),
+                acumuladoInvestimentoSemana: acumuladoInvestimentoSemana
+            };
+            if (botao) {
+                botao.disabled = true;
+                botao.innerText = 'SALVANDO LANÇAMENTO...';
+                botao.style.opacity = '0.7';
+            }
+
             try {
                 const editIdRaw = document.getElementById('edit_lancamento_id')?.value || '';
                 const b99 = parseFloat(document.getElementById('bruto_99')?.value) || 0;
@@ -4548,35 +4580,38 @@
 
                 if (editIdRaw) {
                     const idx = db.findIndex(x => String(x.id) === String(editIdRaw));
-                    if (idx !== -1) {
-                        const antigo = db[idx];
-                        reverterLancamentoDosPendentes(antigo);
-                        if (antigo.tipoRegistro !== 'fixo') {
-                            config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) - (parseFloat(antigo.km) || 0));
-                            config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) - (parseFloat(antigo.km) || 0));
-                        }
-                        const fatiaInvestDia = aplicarLancamentoNosPendentes(b99, bUber, bEntApps, bDiaria, calc.lucroTotalDia);
-                        config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
-                        config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
-
-                        db[idx] = {
-                            ...antigo,
-                            tipoRegistro: 'moto',
-                            bruto: brutoTotal.toFixed(2),
-                            km: km,
-                            eficiencia: calc.eficienciaValor.toFixed(2),
-                            obs: calc.obs,
-                            lucroDia: calc.lucroTotalDia,
-                            fatiaInvestDia,
-                            b99,
-                            c99,
-                            bUber,
-                            cUber,
-                            bEntApps,
-                            bDiariaEntrega: bDiaria
-                        };
+                    if (idx === -1) {
+                        alert('Não encontrei o lançamento que você está tentando editar. Atualize o histórico e tente novamente.');
+                        return;
                     }
-                    cancelarEdicaoLancamento();
+
+                    const antigo = db[idx];
+                    reverterLancamentoDosPendentes(antigo);
+                    if (antigo.tipoRegistro !== 'fixo') {
+                        config.tripOleo = Math.max(0, (parseFloat(config.tripOleo) || 0) - (parseFloat(antigo.km) || 0));
+                        config.tripGeral = Math.max(0, (parseFloat(config.tripGeral) || 0) - (parseFloat(antigo.km) || 0));
+                    }
+
+                    const fatiaInvestDia = aplicarLancamentoNosPendentes(b99, bUber, bEntApps, bDiaria, calc.lucroTotalDia);
+                    config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
+                    config.tripGeral = (parseFloat(config.tripGeral) || 0) + km;
+
+                    db[idx] = {
+                        ...antigo,
+                        tipoRegistro: 'moto',
+                        bruto: brutoTotal.toFixed(2),
+                        km: km,
+                        eficiencia: calc.eficienciaValor.toFixed(2),
+                        obs: calc.obs,
+                        lucroDia: calc.lucroTotalDia,
+                        fatiaInvestDia,
+                        b99,
+                        c99,
+                        bUber,
+                        cUber,
+                        bEntApps,
+                        bDiariaEntrega: bDiaria
+                    };
                 } else {
                     const fatiaInvestDia = aplicarLancamentoNosPendentes(b99, bUber, bEntApps, bDiaria, calc.lucroTotalDia);
                     config.tripOleo = (parseFloat(config.tripOleo) || 0) + km;
@@ -4607,6 +4642,25 @@
                 if (c99 > 0) obterPendenciaPlat('p99').ultimaCarteiraApp = c99;
                 if (cUber > 0) obterPendenciaPlat('uber').ultimaCarteiraApp = cUber;
 
+                // Aguarda a tentativa de sincronização antes de limpar o formulário.
+                const salvou = await salvarNoFirebase(false);
+
+                if (salvou === false) {
+                    db = estadoAnterior.db;
+                    config = estadoAnterior.config;
+                    pendentesPorPlat = estadoAnterior.pendentesPorPlat;
+                    pendente99 = pendentesPorPlat.p99 || criarEstadoPlataformaVazio();
+                    pendenteUber = pendentesPorPlat.uber || criarEstadoPlataformaVazio();
+                    acumuladoInvestimentoSemana = estadoAnterior.acumuladoInvestimentoSemana;
+                    atualizarPreviaDivisaoLucro();
+                    atualizarInterfaceDinamica();
+                    renderTable();
+                    renderGerenciador();
+                    renderPatrimonio();
+                    alert('Não foi possível salvar na nuvem. Nenhum lançamento foi confirmado. Confira sua conexão e tente novamente.');
+                    return;
+                }
+
                 ['bruto_99','carteira_99_hoje','bruto_uber','carteira_uber_hoje','bruto_entregas_apps','bruto_diaria_entrega','km_dia','bruto','obs'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) {
@@ -4615,16 +4669,31 @@
                     }
                 });
 
+                document.getElementById('edit_lancamento_id').value = '';
+                document.getElementById('banner-editando-lancamento').style.display = 'none';
+                document.getElementById('btn-cancelar-lancamento').style.display = 'none';
                 limparRascunhoLancamento();
-                salvarNoFirebase(false);
+
+                if (botao) botao.innerText = 'REGISTRAR LANÇAMENTO';
                 atualizarPreviaDivisaoLucro();
                 atualizarInterfaceDinamica();
                 renderTable();
                 renderGerenciador();
                 renderPatrimonio();
+
+                alert('Lançamento registrado com sucesso!');
             } catch (err) {
-                console.error('Erro em registrar():', err);
-                alert('Não foi possível registrar o lançamento. Verifique os valores digitados.');
+                console.error('Erro detalhado em registrar():', err);
+                const detalhe = err && err.message ? err.message : String(err);
+                alert('Não foi possível registrar o lançamento. Detalhe do erro: ' + detalhe);
+            } finally {
+                if (botao) {
+                    botao.disabled = false;
+                    botao.style.opacity = '';
+                    if (botao.innerText === 'SALVANDO LANÇAMENTO...') {
+                        botao.innerText = textoOriginal;
+                    }
+                }
             }
         }
 
