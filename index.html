@@ -1246,26 +1246,16 @@
                 </select></div>
 
                 <div class="plat-picker-box" id="tut-wrap-gasto-plats">
-                    <label style="margin-bottom:2px; color:#fff;">Onde esta caixinha vai aparecer?</label>
-                    <span style="font-size:8.5px; color:var(--text-muted); display:block;">Marque o que você usa (ex.: só 99, Uber e iFood, só iFood...)</span>
+                    <label style="margin-bottom:2px; color:#fff;">⚙️ PLATAFORMAS QUE VÃO ALIMENTAR TODAS AS CAIXINHAS</label>
+                    <span style="font-size:9px; color:var(--text-muted); display:block;">Marque as plataformas que você quer usar. A seleção vale para todas as caixinhas ativas, sem editar uma por uma.</span>
                     <div class="plat-picker-grid">
-                        <label class="plat-check-pill">
-                            <input type="checkbox" id="plat_99" checked>
-                            <span>99</span>
-                        </label>
-                        <label class="plat-check-pill">
-                            <input type="checkbox" id="plat_uber" checked>
-                            <span>Uber</span>
-                        </label>
-                        <label class="plat-check-pill">
-                            <input type="checkbox" id="plat_ifood">
-                            <span>iFood / Apps</span>
-                        </label>
-                        <label class="plat-check-pill">
-                            <input type="checkbox" id="plat_diaria">
-                            <span>Diária / Avulsa</span>
-                        </label>
+                        <label class="plat-check-pill"><input type="checkbox" id="global_plat_99"><span>99</span></label>
+                        <label class="plat-check-pill"><input type="checkbox" id="global_plat_uber"><span>Uber</span></label>
+                        <label class="plat-check-pill"><input type="checkbox" id="global_plat_ifood"><span>iFood / Apps</span></label>
+                        <label class="plat-check-pill"><input type="checkbox" id="global_plat_diaria"><span>Diária / Avulsa</span></label>
                     </div>
+                    <button type="button" onclick="salvarPlataformasLancamento()" style="width:100%; margin-top:9px; background:var(--green); color:#07110b; border:0; padding:10px; border-radius:10px; font-weight:800; cursor:pointer;">💾 SALVAR PLATAFORMAS</button>
+                    <small id="status-plataformas-gerais" style="display:block; margin-top:5px; color:var(--text-muted);"></small>
                 </div>
 
                 <button class="btn-add" id="btn-salvar-gasto" onclick="salvarGasto()">➕ Adicionar Caixinha</button>
@@ -1612,7 +1602,8 @@
             pctLucroInvestir: 35,
             investimentoAtivo: true,
             whatsappBaixaAtivo: false,
-            whatsappDestino: ""
+            whatsappDestino: "",
+            plataformasLancamento: []
         };
 
         let gastosMensais = [];
@@ -1770,21 +1761,48 @@
         }
 
         function obterPlataformasAtivasNasCaixinhas() {
-            const set = new Set();
-            gastosMensais.filter(g => g.ativo).forEach(g => {
-                normalizarPlataformasCaixinha(g).forEach(pk => set.add(pk));
-            });
-            return set;
+            const salvas = Array.isArray(config.plataformasLancamento) ? config.plataformasLancamento : [];
+            return new Set(salvas.filter(k => PLATAFORMAS_OPCOES.some(p => p.key === k)));
+        }
+
+        function lerPlataformasGerais() {
+            const mapa = { p99: 'global_plat_99', uber: 'global_plat_uber', ifood: 'global_plat_ifood', diaria: 'global_plat_diaria' };
+            return Object.entries(mapa).filter(([k,id]) => document.getElementById(id)?.checked).map(([k]) => k);
+        }
+
+        function carregarPlataformasGeraisNaTela() {
+            const salvas = obterPlataformasAtivasNasCaixinhas();
+            const mapa = { p99: 'global_plat_99', uber: 'global_plat_uber', ifood: 'global_plat_ifood', diaria: 'global_plat_diaria' };
+            Object.entries(mapa).forEach(([k,id]) => { const el = document.getElementById(id); if (el) el.checked = salvas.has(k); });
+        }
+
+        async function salvarPlataformasLancamento() {
+            const selecionadas = lerPlataformasGerais();
+            if (!selecionadas.length) { alert('Marque pelo menos uma plataforma antes de salvar.'); return; }
+            const anterior = config.plataformasLancamento;
+            config.plataformasLancamento = selecionadas;
+            const status = document.getElementById('status-plataformas-gerais');
+            if (status) status.textContent = 'Salvando...';
+            const resultado = await salvarNoFirebase(false);
+            if (!resultado?.ok) {
+                config.plataformasLancamento = anterior;
+                carregarPlataformasGeraisNaTela();
+                if (status) status.textContent = 'Não foi possível salvar. Verifique a conexão.';
+                alert('Não foi possível salvar as plataformas no Firebase.');
+                return;
+            }
+            atualizarCamposLancamentoPorCaixinhas();
+            atualizarInterfaceDinamica();
+            atualizarPreviaDivisaoLucro();
+            if (status) status.textContent = 'Plataformas salvas! Todas as caixinhas ativas usarão esta seleção.';
         }
 
         function atualizarCamposLancamentoPorCaixinhas() {
             const ativas = obterPlataformasAtivasNasCaixinhas();
-            const semCaixinhasAtivas = gastosMensais.filter(g => g.ativo).length === 0;
-
-            const tem99 = semCaixinhasAtivas || ativas.has('p99');
-            const temUber = semCaixinhasAtivas || ativas.has('uber');
-            const temIfood = semCaixinhasAtivas || ativas.has('ifood');
-            const temDiaria = semCaixinhasAtivas || ativas.has('diaria');
+            const tem99 = ativas.has('p99');
+            const temUber = ativas.has('uber');
+            const temIfood = ativas.has('ifood');
+            const temDiaria = ativas.has('diaria');
 
             const grp99 = document.getElementById('campo-grupo-p99');
             const grpUber = document.getElementById('campo-grupo-uber');
@@ -1880,7 +1898,7 @@
             {
                 aba: 'gastos',
                 alvo: 'tut-wrap-gasto-plats',
-                focusId: 'plat_99',
+                focusId: 'global_plat_99',
                 badge: 'CAIXAS · PASSO 8',
                 titulo: 'Escolha quais plataformas usam a caixinha',
                 texto: 'Marque <strong>99</strong>, <strong>Uber</strong>, <strong>iFood / Apps</strong> ou <strong>Diária / Avulsa</strong>. Só o que você marcar vai aparecer na tela inicial!'
@@ -3331,6 +3349,7 @@
         }
 
         function carregarConfigNaTela() {
+            carregarPlataformasGeraisNaTela();
             const setSeNaoFocado = (id, val) => {
                 const el = document.getElementById(id);
                 if (el && document.activeElement !== el) {
@@ -3989,16 +4008,14 @@
             const cor = document.getElementById('gasto_cor').value;
             const valor = parseFloat(document.getElementById('gasto_valor').value);
             const tipo = document.getElementById('gasto_tipo_acumulo').value;
-            const plataformas = lerPlataformasFormCaixinha();
             if (!nome || isNaN(valor)) { alert('Preencha nome e valor!'); return; }
-            if (!plataformas.length) { alert('Marque pelo menos uma plataforma para esta caixinha!'); return; }
 
             if (editId) {
                 const g = gastosMensais.find(x => x.id == editId);
-                if (g) Object.assign(g, { nome, emoji, cor, valor, tipo, plataformas });
+                if (g) Object.assign(g, { nome, emoji, cor, valor, tipo });
             } else {
                 const novoId = Date.now();
-                gastosMensais.push({ id: novoId, nome, emoji, cor, valor, tipo, ativo: true, plataformas });
+                gastosMensais.push({ id: novoId, nome, emoji, cor, valor, tipo, ativo: true });
                 if (cofresGerais[novoId] === undefined) cofresGerais[novoId] = 0;
             }
             cancelarEdicaoGasto(); salvarNoFirebase(); renderPainelGastos(); atualizarInterfaceDinamica(); atualizarPreviewConfig(); atualizarPreviaDivisaoLucro();
@@ -4013,7 +4030,6 @@
             document.getElementById('gasto_cor').value = g.cor;
             document.getElementById('gasto_valor').value = g.valor;
             document.getElementById('gasto_tipo_acumulo').value = g.tipo || 'mensal';
-            setarPlataformasFormCaixinha(normalizarPlataformasCaixinha(g));
             document.getElementById('btn-salvar-gasto').innerText = "💾 Salvar Alterações";
             document.getElementById('btn-cancelar-edicao').style.display = 'block';
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4022,7 +4038,6 @@
         function cancelarEdicaoGasto() {
             document.getElementById('edit_gasto_id').value = '';
             ['gasto_nome','gasto_emoji','gasto_valor'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-            setarPlataformasFormCaixinha(['p99', 'uber']);
             document.getElementById('btn-salvar-gasto').innerText = "➕ Adicionar Caixinha";
             document.getElementById('btn-cancelar-edicao').style.display = 'none';
         }
@@ -4054,7 +4069,7 @@
                     return;
                 }
                 tbody.innerHTML = gastosMensais.map((g, idx) => {
-                    const plats = normalizarPlataformasCaixinha(g);
+                    const plats = [...obterPlataformasAtivasNasCaixinhas()];
                     const chips = plats.map(k => {
                         const op = PLATAFORMAS_OPCOES.find(p => p.key === k);
                         return `<span class="plat-mini-chip">${op ? op.short : k}</span>`;
@@ -4089,7 +4104,7 @@
 
             const ativosPorPlat = {};
             PLATAFORMAS_OPCOES.forEach(p => {
-                ativosPorPlat[p.key] = ativos.filter(g => normalizarPlataformasCaixinha(g).includes(p.key));
+                ativosPorPlat[p.key] = obterPlataformasAtivasNasCaixinhas().has(p.key) ? ativos : [];
             });
 
             let somaPendente = 0;
@@ -4114,7 +4129,7 @@
             if (linGeral) {
                 let htmlGeral = ativos.map(g => {
                     const saldoRealCofre = parseFloat(cofresGerais[g.id] || 0) || 0;
-                    const plats = normalizarPlataformasCaixinha(g);
+                    const plats = [...obterPlataformasAtivasNasCaixinhas()];
                     const metaPeriodo = obterMetaPeriodoCaixinha(g, config.periodoMeta);
                     let pItem = 0;
                     if (isFixo) {
@@ -4322,7 +4337,7 @@
             if (!pend.abatidos) pend.abatidos = {};
             const investAtivo = isInvestimentoAtivo();
             const platOp = PLATAFORMAS_OPCOES.find(p => p.key === platKey);
-            const caixasPlat = gastosMensais.filter(g => g.ativo && normalizarPlataformasCaixinha(g).includes(platKey));
+            const caixasPlat = obterPlataformasAtivasNasCaixinhas().has(platKey) ? gastosMensais.filter(g => g.ativo) : [];
             const enviados = [];
 
             caixasPlat.forEach(g => {
@@ -4448,12 +4463,12 @@
             const fatiaInvestDia = (isInvestimentoAtivo() && lucroTotalDia > 0)
                 ? Number(((lucroTotalDia * lerPercentualInvestimentoAtual()) / 100).toFixed(2)) : 0;
             const somaBrutosAtivos = PLATAFORMAS_OPCOES.reduce((acc, p) => {
-                const temCaixa = ativos.some(g => normalizarPlataformasCaixinha(g).includes(p.key));
+                const temCaixa = obterPlataformasAtivasNasCaixinhas().has(p.key) && ativos.length > 0;
                 return acc + (temCaixa ? (valoresBrutos[p.key] || 0) : 0);
             }, 0);
             const demandas = {};
             ativos.forEach(g => {
-                const plataformas = normalizarPlataformasCaixinha(g).filter(k => (valoresBrutos[k] || 0) > 0);
+                const plataformas = [...obterPlataformasAtivasNasCaixinhas()].filter(k => (valoresBrutos[k] || 0) > 0);
                 const brutoElegivel = plataformas.reduce((a, k) => a + (valoresBrutos[k] || 0), 0);
                 const metaUnica = obterMetaPeriodoCaixinha(g, config.periodoMeta);
                 if (brutoElegivel <= 0 || metaUnica <= 0) return;
@@ -4468,7 +4483,7 @@
             const investimentoPorPlat = {};
             PLATAFORMAS_OPCOES.forEach(p => {
                 const bruto = valoresBrutos[p.key] || 0;
-                const temCaixa = ativos.some(g => normalizarPlataformasCaixinha(g).includes(p.key));
+                const temCaixa = obterPlataformasAtivasNasCaixinhas().has(p.key) && ativos.length > 0;
                 const inv = (temCaixa && somaBrutosAtivos > 0)
                     ? Number((fatiaInvestDia * (bruto / somaBrutosAtivos)).toFixed(2)) : 0;
                 investimentoPorPlat[p.key] = inv;
