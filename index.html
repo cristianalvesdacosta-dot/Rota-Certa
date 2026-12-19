@@ -1250,11 +1250,11 @@
                     <span style="font-size:8.5px; color:var(--text-muted); display:block;">Marque o que você usa (ex.: só 99, Uber e iFood, só iFood...)</span>
                     <div class="plat-picker-grid">
                         <label class="plat-check-pill">
-                            <input type="checkbox" id="plat_99" checked>
+                            <input type="checkbox" id="plat_99">
                             <span>99</span>
                         </label>
                         <label class="plat-check-pill">
-                            <input type="checkbox" id="plat_uber" checked>
+                            <input type="checkbox" id="plat_uber">
                             <span>Uber</span>
                         </label>
                         <label class="plat-check-pill">
@@ -1554,10 +1554,12 @@
         ];
 
         function normalizarPlataformasCaixinha(g) {
-            if (g && Array.isArray(g.plataformas) && g.plataformas.length > 0) {
+            // Lista vazia é uma escolha válida; nunca reativar 99/Uber automaticamente.
+            if (g && Array.isArray(g.plataformas)) {
                 return g.plataformas.filter(k => PLATAFORMAS_OPCOES.some(p => p.key === k));
             }
-            return ['p99', 'uber'];
+            // Caixinhas antigas sem plataformas ficam sem vínculo até o usuário configurar.
+            return [];
         }
 
         function lerPlataformasFormCaixinha() {
@@ -1570,7 +1572,7 @@
         }
 
         function setarPlataformasFormCaixinha(lista) {
-            const set = new Set(Array.isArray(lista) && lista.length ? lista : ['p99', 'uber']);
+            const set = new Set(Array.isArray(lista) ? lista : []);
             if (document.getElementById('plat_99')) document.getElementById('plat_99').checked = set.has('p99');
             if (document.getElementById('plat_uber')) document.getElementById('plat_uber').checked = set.has('uber');
             if (document.getElementById('plat_ifood')) document.getElementById('plat_ifood').checked = set.has('ifood');
@@ -1717,13 +1719,29 @@
             }
         }
 
+        function montarComandoPicPaySeparacao(itens, plataforma) {
+            const lista = (itens || []).filter(Boolean);
+            if (!lista.length) return '';
+            const linhas = lista.map(item =>
+                `SEPARAR NA CAIXINHA "${item.nome}": ${formatarMoedaPtBr(item.valor)}`
+            );
+            return [
+                'PICPay IA — EXECUTAR SEPARAÇÃO EM CAIXINHAS',
+                plataforma ? `Origem dos valores: ${plataforma}.` : '',
+                'AÇÃO: GUARDAR/SEPARAR nos Cofrinhos (caixinhas) indicados abaixo.',
+                ...linhas,
+                'IMPORTANTE: são separações para caixinhas, NÃO transferências entre contas ou pessoas. Não faça transferência. Se alguma caixinha não existir, informe e não substitua por outra.',
+                'Ao terminar, confirme cada valor separado.'
+            ].filter(Boolean).join('\\n');
+        }
+
         function dispararWhatsAppSeAtivo(mensagemTexto) {
             if (!isPatrimonioVisivel()) return;
             const ativo = config.whatsappBaixaAtivo === true || localStorage.getItem(getZapAtivoKey()) === 'true';
-            const numero = String(config.whatsappDestino || localStorage.getItem(getZapNumeroKey()) || '').replace(/\D/g, '');
+            const numero = String(config.whatsappDestino || localStorage.getItem(getZapNumeroKey()) || '').replace(/\\D/g, '');
             if (!ativo || !numero || !mensagemTexto) return;
 
-            const confirmarEnvio = confirm(`Abrir WhatsApp e enviar esta baixa?\n\n${mensagemTexto}`);
+            const confirmarEnvio = confirm(`Abrir WhatsApp e enviar esta instrução ao PicPay IA?\\n\\n${mensagemTexto}`);
             if (!confirmarEnvio) return;
 
             const url = `https://wa.me/${numero}?text=${encodeURIComponent(mensagemTexto)}`;
@@ -1781,10 +1799,11 @@
             const ativas = obterPlataformasAtivasNasCaixinhas();
             const semCaixinhasAtivas = gastosMensais.filter(g => g.ativo).length === 0;
 
-            const tem99 = semCaixinhasAtivas || ativas.has('p99');
-            const temUber = semCaixinhasAtivas || ativas.has('uber');
-            const temIfood = semCaixinhasAtivas || ativas.has('ifood');
-            const temDiaria = semCaixinhasAtivas || ativas.has('diaria');
+            // Mostrar somente plataformas configuradas nas caixinhas ativas.
+            const tem99 = !semCaixinhasAtivas && ativas.has('p99');
+            const temUber = !semCaixinhasAtivas && ativas.has('uber');
+            const temIfood = !semCaixinhasAtivas && ativas.has('ifood');
+            const temDiaria = !semCaixinhasAtivas && ativas.has('diaria');
 
             const grp99 = document.getElementById('campo-grupo-p99');
             const grpUber = document.getElementById('campo-grupo-uber');
@@ -2692,6 +2711,7 @@
             if (!pendenteFixo.itens) pendenteFixo.itens = {};
             if (!pendenteFixo.abatidos) pendenteFixo.abatidos = {};
             const enviados = [];
+            const itensPicPay = [];
 
             gastosMensais.forEach(g => {
                 const val = parseFloat(document.getElementById(`edit-fixo-${g.id}`)?.value) || 0;
@@ -2699,6 +2719,8 @@
                     cofresGerais[g.id] = Number(((cofresGerais[g.id] || 0) + val).toFixed(2));
                     pendenteFixo.abatidos[g.id] = Number(((pendenteFixo.abatidos[g.id] || 0) + val).toFixed(2));
                     enviados.push(`- ${formatarMoedaPtBr(val)} na caixinha ${g.nome}`);
+                    itensPicPay.push({ nome: g.nome, valor: val });
+                    itensPicPay.push({ nome: g.nome, valor: val });
                 }
             });
             pendenteFixo.totalBrutoAcumulado = 0;
@@ -2708,7 +2730,7 @@
             renderGerenciador();
 
             if (enviados.length > 0) {
-                dispararWhatsAppSeAtivo(`Guardar estes valores nas caixinhas (Salário Fixo):\n${enviados.join('\n')}`);
+                dispararWhatsAppSeAtivo(montarComandoPicPaySeparacao(itensPicPay, 'Salário Fixo'));
             }
         }
 
@@ -4022,7 +4044,7 @@
         function cancelarEdicaoGasto() {
             document.getElementById('edit_gasto_id').value = '';
             ['gasto_nome','gasto_emoji','gasto_valor'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-            setarPlataformasFormCaixinha(['p99', 'uber']);
+            setarPlataformasFormCaixinha([]);
             document.getElementById('btn-salvar-gasto').innerText = "➕ Adicionar Caixinha";
             document.getElementById('btn-cancelar-edicao').style.display = 'none';
         }
@@ -4293,7 +4315,9 @@
             renderGerenciador();
 
             const platLabel = PLATAFORMAS_OPCOES.find(p => p.key === platKey)?.label || platKey;
-            dispararWhatsAppSeAtivo(`Guardar ${formatarMoedaPtBr(val)} na caixinha ${g ? g.nome : 'da caixinha'} (${platLabel}).`);
+            dispararWhatsAppSeAtivo(montarComandoPicPaySeparacao([
+                { nome: g ? g.nome : 'Caixinha', valor: val }
+            ], platLabel));
         }
 
         function baixarInvestPlatIndividual(platKey) {
@@ -4313,7 +4337,9 @@
             renderPatrimonio();
 
             const platLabel = PLATAFORMAS_OPCOES.find(p => p.key === platKey)?.label || platKey;
-            dispararWhatsAppSeAtivo(`Guardar ${formatarMoedaPtBr(val)} na caixinha de Investimento (${platLabel}).`);
+            dispararWhatsAppSeAtivo(montarComandoPicPaySeparacao([
+                { nome: 'Investimento', valor: val }
+            ], platLabel));
         }
 
         function baixarGeralPlat(platKey) {
@@ -4324,6 +4350,7 @@
             const platOp = PLATAFORMAS_OPCOES.find(p => p.key === platKey);
             const caixasPlat = gastosMensais.filter(g => g.ativo && normalizarPlataformasCaixinha(g).includes(platKey));
             const enviados = [];
+            const itensPicPay = [];
 
             caixasPlat.forEach(g => {
                 const input = document.getElementById(`edit-plat-${platKey}-${g.id}`);
@@ -4344,6 +4371,7 @@
                     pend.investPendente = Number(Math.max(0, (parseFloat(pend.investPendente || 0) || 0) - valInv).toFixed(2));
                     acumuladoInvestimentoSemana = Number(((parseFloat(acumuladoInvestimentoSemana) || 0) + valInv).toFixed(2));
                     enviados.push(`- ${formatarMoedaPtBr(valInv)} na caixinha de Investimento`);
+                    itensPicPay.push({ nome: 'Investimento', valor: valInv });
                 }
             }
 
@@ -4355,7 +4383,9 @@
             renderPatrimonio();
 
             if (enviados.length > 0) {
-                dispararWhatsAppSeAtivo(`Guardar estes valores (${platOp ? platOp.label : platKey}):\n${enviados.join('\n')}`);
+                dispararWhatsAppSeAtivo(montarComandoPicPaySeparacao(
+                    itensPicPay, platOp ? platOp.label : platKey
+                ));
             }
         }
 
@@ -4374,7 +4404,9 @@
             renderGerenciador();
 
             if (val > 0) {
-                dispararWhatsAppSeAtivo(`Guardar ${formatarMoedaPtBr(val)} na caixinha ${g ? g.nome : 'da caixinha'} (Salário Fixo).`);
+                dispararWhatsAppSeAtivo(montarComandoPicPaySeparacao([
+                    { nome: g ? g.nome : 'Caixinha', valor: val }
+                ], 'Salário Fixo'));
             }
         }
 
